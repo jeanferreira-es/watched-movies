@@ -15,6 +15,11 @@
       "package": "com.watchedmovies",
       "edgeToEdgeEnabled": true
     },
-    "plugins": []
+    "plugins": [
+      "expo-web-browser"
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }

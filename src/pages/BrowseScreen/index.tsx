@@ -1,0 +1,134 @@
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import EmptyState from '../../components/EmptyState';
+import FilterSheet from '../../components/FilterSheet';
+import IconButton from '../../components/IconButton';
+import MediaGrid from '../../components/MediaGrid';
+import ScreenHeader from '../../components/ScreenHeader';
+import SearchBar from '../../components/SearchBar';
+import useDebouncedValue from '../../hooks/useDebouncedValue';
+import { useMediaInfinite, usePullToRefresh } from '../../services/queries';
+import { spacing, useAppTheme } from '../../theme';
+import type { MediaType } from '../../types/tmdb';
+import { countActiveFilters, DEFAULT_FILTERS, type MediaFilters, SORT_OPTIONS } from '../../utils/filters';
+
+interface Props {
+  type: MediaType;
+  title: string;
+  placeholder: string;
+}
+
+/** Tela de navegação/busca compartilhada por Filmes ('movie') e Séries ('tv'). */
+export default function BrowseScreen({ type, title, placeholder }: Props) {
+  const theme = useAppTheme();
+  const tabBarHeight = useBottomTabBarHeight();
+
+  const [text, setText] = useState('');
+  const [filters, setFilters] = useState<MediaFilters>(DEFAULT_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const query = useDebouncedValue(text.trim(), 400);
+  const list = useMediaInfinite(type, query, filters);
+  const { refreshing, onRefresh } = usePullToRefresh(list.refetch);
+
+  const activeFilters = countActiveFilters(filters);
+  const sortLabel = SORT_OPTIONS.find((option) => option.value === filters.sortBy)?.label ?? 'Populares';
+
+  let caption: string;
+  if (query) caption = `Resultados para “${query}”`;
+  else if (activeFilters) caption = `${sortLabel} · ${activeFilters} ${activeFilters === 1 ? 'filtro' : 'filtros'}`;
+  else caption = 'Populares agora';
+
+  const empty = list.isError ? (
+    <EmptyState
+      icon="wifi-off"
+      title="Algo deu errado"
+      message="Não conseguimos falar com o TMDB agora."
+      actionLabel="Tentar de novo"
+      onAction={() => list.refetch()}
+    />
+  ) : (
+    <EmptyState
+      icon="magnify-close"
+      title="Nada encontrado"
+      message={query ? 'Tente outro título ou confira a grafia.' : 'Nenhum título com esses filtros. Que tal afrouxar algum?'}
+      actionLabel={!query && activeFilters ? 'Limpar filtros' : undefined}
+      onAction={() => setFilters(DEFAULT_FILTERS)}
+    />
+  );
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScreenHeader title={title}>
+        <View style={styles.searchRow}>
+          <SearchBar value={text} onChangeText={setText} placeholder={placeholder} />
+          <IconButton
+            name="tune-variant"
+            badge={activeFilters}
+            onPress={() => setFiltersOpen(true)}
+            accessibilityLabel="Filtros"
+          />
+        </View>
+      </ScreenHeader>
+
+      <MediaGrid
+        items={list.items}
+        type={type}
+        bottomInset={tabBarHeight + spacing.xl}
+        loading={list.isPending}
+        loadingMore={list.isFetchingNextPage}
+        onEndReached={() => {
+          if (list.hasNextPage && !list.isFetchingNextPage && !list.isPlaceholderData) list.fetchNextPage();
+        }}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        empty={empty}
+        header={
+          list.items.length ? (
+            <View style={styles.captionWrap}>
+              <Text style={[styles.caption, { color: theme.textMuted }]}>{caption}</Text>
+              {!!query && activeFilters > 0 && (
+                <Text style={[styles.hint, { color: theme.textSubtle }]}>Os filtros não se aplicam à busca por nome.</Text>
+              )}
+            </View>
+          ) : null
+        }
+      />
+
+      {filtersOpen && (
+        <FilterSheet
+          type={type}
+          initial={filters}
+          onClose={() => setFiltersOpen(false)}
+          onApply={(next) => {
+            setFilters(next);
+            setFiltersOpen(false);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  captionWrap: {
+    marginBottom: spacing.md,
+    gap: 2,
+  },
+  caption: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  hint: {
+    fontSize: 12,
+  },
+});

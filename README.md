@@ -1,32 +1,63 @@
 # Watched Movies
 
-App para descobrir e acompanhar filmes e séries, com dados do [TMDB](https://www.themoviedb.org/).
+App para descobrir filmes e séries e organizar o que você está vendo, com dados do [TMDB](https://www.themoviedb.org/).
 
-**Stack:** Expo SDK 58 · React 19 · React Native 0.88 (New Architecture) · React Navigation 7 · Redux Toolkit · expo-image
+**Stack:** Expo SDK 58 · React 19 · React Native 0.88 (New Architecture) · TypeScript · React Navigation 7 · Redux Toolkit · TanStack Query · FlashList · expo-image
+
+## Funcionalidades
+
+- **Minhas listas**: Quero assistir, Assistindo (não finalizados), Assistidos e Favoritos, salvas no aparelho
+- **Início**: em alta hoje, continuar assistindo, listas e populares
+- **Filmes e Séries**: busca por nome e filtros (ordenação, gêneros, época, nota mínima) via `/discover`
+- **Detalhes**: trailer, onde assistir no Brasil (JustWatch), ficha técnica, elenco e recomendações
+- Tema claro/escuro/sistema
 
 ## Rodando
 
 ```bash
 npm install
-cp .env.example .env   # preencha EXPO_PUBLIC_TMDB_API_KEY
+cp .env.example .env   # preencha EXPO_PUBLIC_TMDB_ACCESS_TOKEN
 npx expo start
 ```
 
 As pastas `ios/` e `android/` não são versionadas: são geradas pelo Expo (`npx expo prebuild`, `npx expo run:ios|android` ou EAS Build).
 
+> Variáveis `EXPO_PUBLIC_*` vão embutidas no app. Use um token só de leitura do TMDB e, se o app for público, considere um backend intermediário.
+
+## Scripts
+
+| Comando | O que faz |
+| --- | --- |
+| `npm test` | testes (Jest + Testing Library) |
+| `npm run typecheck` | checagem de tipos |
+| `npm run lint` | ESLint |
+| `npm run build:dev` / `build:preview` / `build:prod` | builds no EAS |
+| `npm run update:preview` / `update:prod` | atualização OTA via EAS Update |
+
+### Primeira vez no EAS
+
+```bash
+npx eas-cli login
+npx eas-cli init              # vincula o projeto e grava o projectId no app.json
+npx eas-cli update:configure  # grava a URL do EAS Update no app.json
+```
+
 ## Estrutura
 
 ```
 src/
-  components/   UI reutilizável (cards, header, busca, estados vazios…)
-  hooks/        useMediaList (paginação/busca), useDebouncedValue
-  pages/        telas (Home, Filmes/Séries via BrowseScreen, Detalhes, Indicados, Configurações)
-  services/     cliente da API do TMDB
-  store/        Redux Toolkit (preferência de tema persistida)
-  theme/        paleta clara/escura e tokens de espaçamento
-  utils/        formatação de datas, duração, créditos
+  components/   UI reutilizável (cards, grade, filtros, ações de lista…)
+  constants/    metadados das listas
+  navigation/   tipos das rotas
+  pages/        telas
+  services/     cliente do TMDB e hooks do TanStack Query
+  store/        Redux Toolkit (tema e listas, persistidos no AsyncStorage)
+  theme/        paleta clara/escura e espaçamentos
+  types/        tipos da API do TMDB
+  utils/        formatação, filtros do /discover
+__tests__/      testes
 ```
 
 ---
 
-Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
+Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Dados de streaming fornecidos pela JustWatch.
