@@ -9,6 +9,8 @@ import NotificationRouter, { navigationRef } from './navigation/NotificationRout
 import type { RootStackParamList } from './navigation/types';
 import DetailsScreen from './pages/DetailsScreen';
 import ListScreen from './pages/ListScreen';
+import PersonScreen from './pages/PersonScreen';
+import SeasonScreen from './pages/SeasonScreen';
 import SettingsScreen from './pages/SettingsScreen';
 import TabScreen from './pages/TabScreen';
 import { notificationsSupported } from './services/notifications';
@@ -20,7 +22,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export default function Routes() {
   const theme = useAppTheme();
   const hydrated = useAppSelector(
-    (state) => state.theme.hydrated && state.library.hydrated && state.reminders.hydrated,
+    (state) => state.theme.hydrated && state.library.hydrated && state.reminders.hydrated && state.preferences.hydrated,
   );
   const [navigationReady, setNavigationReady] = useState(false);
 
@@ -70,6 +72,16 @@ export default function Routes() {
           name="List"
           component={ListScreen}
           options={({ route }) => ({ title: LIST_BY_KEY[route.params.list].title, headerLargeTitle: true })}
+        />
+        <Stack.Screen
+          name="Person"
+          component={PersonScreen}
+          options={({ route }) => ({ title: route.params.name ?? '' })}
+        />
+        <Stack.Screen
+          name="Season"
+          component={SeasonScreen}
+          options={({ route }) => ({ title: route.params.showName ?? 'Temporada' })}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Configurações', headerLargeTitle: true }} />
       </Stack.Navigator>

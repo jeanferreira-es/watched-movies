@@ -1,5 +1,13 @@
 import axios, { isAxiosError, isCancel as axiosIsCancel } from 'axios';
-import type { Genre, MediaDetails, MediaSummary, MediaType, Paginated } from '../types/tmdb';
+import type {
+  Genre,
+  MediaDetails,
+  MediaSummary,
+  MediaType,
+  Paginated,
+  PersonDetails,
+  SeasonDetails,
+} from '../types/tmdb';
 import { buildDiscoverParams, DEFAULT_FILTERS, type MediaFilters, upcomingParams } from '../utils/filters';
 
 const ACCESS_TOKEN = process.env.EXPO_PUBLIC_TMDB_ACCESS_TOKEN;
@@ -99,6 +107,25 @@ export async function fetchUpcoming({ months = 12, signal }: { months?: number; 
     params: { ...upcomingParams(new Date(), months), include_adult: false },
     signal,
   });
+  return data;
+}
+
+/** Pessoa com toda a filmografia. Sem biografia em português, usa a em inglês. */
+export async function fetchPerson({ id, signal }: { id: number; signal?: AbortSignal }) {
+  const { data } = await api.get<PersonDetails>(`/person/${id}`, {
+    params: { append_to_response: 'combined_credits' },
+    signal,
+  });
+  if (!data.biography?.trim()) {
+    const { data: english } = await api.get<PersonDetails>(`/person/${id}`, { params: { language: 'en-US' }, signal });
+    return { ...data, biography: english.biography ?? '' };
+  }
+  return data;
+}
+
+/** Episódios de uma temporada, com nota e sinopse de cada um. */
+export async function fetchSeason({ tvId, seasonNumber, signal }: { tvId: number; seasonNumber: number; signal?: AbortSignal }) {
+  const { data } = await api.get<SeasonDetails>(`/tv/${tvId}/season/${seasonNumber}`, { signal });
   return data;
 }
 

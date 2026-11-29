@@ -49,6 +49,24 @@ export function crewNames(details: MediaDetails | null | undefined, jobs: string
   return [...new Set(names)].slice(0, limit).join(', ') || null;
 }
 
+export interface PersonRef {
+  id: number;
+  name: string;
+}
+
+/** Pessoas da equipe técnica (sem repetir) para os cargos informados, com id para abrir a filmografia. */
+export function crewPeople(details: MediaDetails | null | undefined, jobs: string[], limit = 3): PersonRef[] {
+  const seen = new Set<number>();
+  const people: PersonRef[] = [];
+  for (const person of details?.credits?.crew ?? []) {
+    if (!jobs.includes(person.job) || seen.has(person.id)) continue;
+    seen.add(person.id);
+    people.push({ id: person.id, name: person.name });
+    if (people.length === limit) break;
+  }
+  return people;
+}
+
 /** Melhor vídeo do YouTube: trailer > teaser, português > outros, oficial > não oficial. */
 export function pickTrailer(videos: Video[] = []): Video | null {
   const score = (video: Video) =>

@@ -14,15 +14,17 @@ interface Props {
   width?: number;
   /** 'year' (padrão) ou 'date' — data completa, útil para estreias futuras. */
   caption?: 'year' | 'date';
+  /** Texto livre no lugar do ano (ex.: "2021 · Paul Atreides"). */
+  subtitle?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-export default function PosterCard({ item, type, width = 128, caption = 'year', style }: Props) {
+export default function PosterCard({ item, type, width = 128, caption = 'year', subtitle: customSubtitle, style }: Props) {
   const theme = useAppTheme();
   const navigation = useNavigation();
   const mediaType = getMediaType(item, type);
   const year = getYear(item);
-  const subtitle = caption === 'date' ? formatShortDate(getDate(item)) : year;
+  const subtitle = customSubtitle ?? (caption === 'date' ? formatShortDate(getDate(item)) : year);
 
   return (
     <PressableScale
@@ -38,7 +40,11 @@ export default function PosterCard({ item, type, width = 128, caption = 'year', 
       <Text numberOfLines={2} style={[styles.title, { color: theme.text }]}>
         {getTitle(item)}
       </Text>
-      {!!subtitle && <Text style={[styles.year, { color: theme.textMuted }]}>{subtitle}</Text>}
+      {!!subtitle && (
+        <Text numberOfLines={2} style={[styles.year, { color: theme.textMuted }]}>
+          {subtitle}
+        </Text>
+      )}
     </PressableScale>
   );
 }

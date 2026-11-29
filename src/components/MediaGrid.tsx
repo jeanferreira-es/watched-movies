@@ -18,6 +18,8 @@ export function columnsFor(width: number) {
 interface Props {
   items: MediaSummary[];
   type?: MediaType;
+  /** Legenda por item no lugar do ano (ex.: personagem na filmografia). */
+  subtitleFor?: (item: MediaSummary) => string;
   bottomInset: number;
   header?: ReactElement | null;
   empty?: ReactElement | null;
@@ -32,6 +34,7 @@ interface Props {
 export default function MediaGrid({
   items,
   type,
+  subtitleFor,
   bottomInset,
   header,
   empty,
@@ -64,7 +67,7 @@ export default function MediaGrid({
       keyExtractor={(item) => `${item.media_type ?? type}-${item.id}`}
       renderItem={({ item }) => (
         <View style={styles.cell}>
-          <PosterCard item={item} type={type} width={cardWidth} />
+          <PosterCard item={item} type={type} width={cardWidth} subtitle={subtitleFor?.(item)} />
         </View>
       )}
       contentContainerStyle={{ paddingHorizontal: GRID_PADDING - GAP / 2, paddingBottom: bottomInset }}

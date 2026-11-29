@@ -3,7 +3,17 @@ import { useCallback, useMemo, useState } from 'react';
 import type { MediaType } from '../types/tmdb';
 import { DEFAULT_FILTERS, type MediaFilters } from '../utils/filters';
 import { dedupeById } from '../utils/media';
-import { fetchDetails, fetchGenres, fetchList, fetchPopular, fetchTrending, fetchUpcoming, MAX_PAGES } from './api';
+import {
+  fetchDetails,
+  fetchGenres,
+  fetchList,
+  fetchPerson,
+  fetchPopular,
+  fetchSeason,
+  fetchTrending,
+  fetchUpcoming,
+  MAX_PAGES,
+} from './api';
 
 export const queryKeys = {
   trending: ['trending'] as const,
@@ -12,6 +22,8 @@ export const queryKeys = {
   list: (type: MediaType, query: string, filters: MediaFilters) => ['list', type, query, filters] as const,
   details: (type: MediaType, id: number) => ['details', type, id] as const,
   genres: (type: MediaType) => ['genres', type] as const,
+  person: (id: number) => ['person', id] as const,
+  season: (tvId: number, seasonNumber: number) => ['season', tvId, seasonNumber] as const,
 };
 
 export function useTrending() {
@@ -51,6 +63,21 @@ export function useDetails(type: MediaType, id: number) {
   return useQuery({
     queryKey: queryKeys.details(type, id),
     queryFn: ({ signal }) => fetchDetails({ type, id, signal }),
+  });
+}
+
+export function usePerson(id: number) {
+  return useQuery({
+    queryKey: queryKeys.person(id),
+    queryFn: ({ signal }) => fetchPerson({ id, signal }),
+  });
+}
+
+export function useSeason(tvId: number, seasonNumber: number) {
+  return useQuery({
+    queryKey: queryKeys.season(tvId, seasonNumber),
+    queryFn: ({ signal }) => fetchSeason({ tvId, seasonNumber, signal }),
+    placeholderData: keepPreviousData,
   });
 }
 

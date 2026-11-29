@@ -1,12 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
+import { StackActions, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { FlashList } from '@shopify/flash-list';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { setStatusBarStyle } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
-import { type ReactNode, useCallback } from 'react';
+import { Fragment, type ReactNode, useCallback } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorState from '../../components/ErrorState';
@@ -21,15 +21,18 @@ import type { RootStackScreenProps } from '../../navigation/types';
 import { imageUrl } from '../../services/api';
 import { useDetails } from '../../services/queries';
 import { radius, spacing, useAppTheme } from '../../theme';
-import type { CastMember, MediaDetails, MediaSummary, WatchProvider } from '../../types/tmdb';
+import type { CastMember, MediaDetails, MediaSummary, SeasonSummary, WatchProvider } from '../../types/tmdb';
+import { seasonLabel, sortSeasons } from '../../utils/episodes';
 import {
   crewNames,
+  crewPeople,
   formatDate,
   formatRuntime,
   getDate,
   getOriginalTitle,
   getTitle,
   getYear,
+  type PersonRef,
   pickTrailer,
 } from '../../utils/media';
 
@@ -48,21 +51,45 @@ function Section({ title, children, footer }: { title: string; children: ReactNo
   );
 }
 
-function InfoRow({ label, value, last }: { label: string; value: string; last: boolean }) {
+type InfoValue = string | PersonRef[];
+
+function InfoRow({ label, value, last }: { label: string; value: InfoValue; last: boolean }) {
   const theme = useAppTheme();
+  const navigation = useNavigation();
   return (
     <View style={[styles.infoRow, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}>
       <Text style={[styles.infoLabel, { color: theme.textMuted }]}>{label}</Text>
-      <Text style={[styles.infoValue, { color: theme.text }]}>{value}</Text>
+      <Text style={[styles.infoValue, { color: theme.text }]}>
+        {typeof value === 'string'
+          ? value
+          : value.map((person, index) => (
+              <Fragment key={person.id}>
+                <Text
+                  style={{ color: theme.primary }}
+                  onPress={() => navigation.dispatch(StackActions.push('Person', { id: person.id, name: person.name }))}
+                  accessibilityRole="link"
+                >
+                  {person.name}
+                </Text>
+                {index < value.length - 1 ? ', ' : ''}
+              </Fragment>
+            ))}
+      </Text>
     </View>
   );
 }
 
 function CastCard({ person }: { person: CastMember }) {
   const theme = useAppTheme();
+  const navigation = useNavigation();
   const uri = imageUrl(person.profile_path, 'w185');
   return (
-    <View style={styles.cast}>
+    <PressableScale
+      style={styles.cast}
+      onPress={() => navigation.dispatch(StackActions.push('Person', { id: person.id, name: person.name }))}
+      accessibilityRole="button"
+      accessibilityLabel={`${person.name}${person.character ? `, ${person.character}` : ''}. Ver filmografia`}
+    >
       <View style={[styles.castPhoto, { backgroundColor: theme.surfaceAlt }]}>
         {uri ? (
           <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
@@ -78,7 +105,30 @@ function CastCard({ person }: { person: CastMember }) {
           {person.character}
         </Text>
       )}
-    </View>
+    </PressableScale>
+  );
+}
+
+function SeasonCard({ season, onPress }: { season: SeasonSummary; onPress: () => void }) {
+  const theme = useAppTheme();
+  const year = season.air_date?.slice(0, 4);
+  return (
+    <PressableScale
+      style={styles.season}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${seasonLabel(season)}, ${season.episode_count} episódios. Ver notas dos episódios`}
+    >
+      <Poster path={season.poster_path} style={styles.seasonPoster}>
+        <RatingBadge value={season.vote_average} style={styles.seasonBadge} />
+      </Poster>
+      <Text style={[styles.seasonName, { color: theme.text }]} numberOfLines={1}>
+        {seasonLabel(season)}
+      </Text>
+      <Text style={[styles.seasonMeta, { color: theme.textMuted }]} numberOfLines={1}>
+        {[`${season.episode_count} ep.`, year].filter(Boolean).join(' · ')}
+      </Text>
+    </PressableScale>
   );
 }
 
@@ -159,9 +209,10 @@ export default function DetailsScreen({ route, navigation }: RootStackScreenProp
   const meta = [getYear(data), runtime, seasons].filter(Boolean).join('  •  ');
 
   const trailer = pickTrailer(details?.videos?.results);
-  const direction = isMovie
-    ? crewNames(details, ['Director'])
-    : details?.created_by?.map((person) => person.name).join(', ') || null;
+  const direction: PersonRef[] = isMovie
+    ? crewPeople(details, ['Director'])
+    : (details?.created_by ?? []).map(({ id: personId, name }) => ({ id: personId, name }));
+  const seasonList = sortSeasons(details?.seasons);
   const cast = details?.credits?.cast?.slice(0, 15) ?? [];
   const recommendations = details?.recommendations?.results?.length
     ? details.recommendations.results
@@ -173,12 +224,12 @@ export default function DetailsScreen({ route, navigation }: RootStackScreenProp
       originalTitle !== getTitle(data) ? ['Título original', originalTitle] : null,
       [isMovie ? 'Lançamento' : 'Estreia', formatDate(getDate(data))],
       [isMovie ? 'Direção' : 'Criação', direction],
-      ['Roteiro', crewNames(details, ['Screenplay', 'Writer', 'Story', 'Novel'])],
+      ['Roteiro', crewPeople(details, ['Screenplay', 'Writer', 'Story', 'Novel'])],
       ['Fotografia', crewNames(details, ['Director of Photography'])],
       !isMovie && details?.number_of_episodes ? ['Episódios', String(details.number_of_episodes)] : null,
       details?.vote_count ? ['Avaliações', `${details.vote_count.toLocaleString('pt-BR')} votos`] : null,
-    ] as ([string, string | null] | null)[]
-  ).filter((row): row is [string, string] => !!row && !!row[1]);
+    ] as ([string, InfoValue | null] | null)[]
+  ).filter((row): row is [string, InfoValue] => !!row && !!row[1] && row[1].length > 0);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -234,6 +285,35 @@ export default function DetailsScreen({ route, navigation }: RootStackScreenProp
               {data.overview || 'A sinopse deste título ainda não está disponível em português.'}
             </Text>
           </Section>
+
+          {seasonList.length > 0 && (
+            <Section title="Temporadas" footer="Toque numa temporada para ver a nota de cada episódio.">
+              <View style={styles.bleed}>
+                <FlashList
+                  horizontal
+                  data={seasonList}
+                  keyExtractor={(season) => String(season.id)}
+                  renderItem={({ item }) => (
+                    <SeasonCard
+                      season={item}
+                      onPress={() =>
+                        navigation.dispatch(
+                          StackActions.push('Season', {
+                            tvId: id,
+                            seasonNumber: item.season_number,
+                            showName: getTitle(data),
+                          }),
+                        )
+                      }
+                    />
+                  )}
+                  ItemSeparatorComponent={() => <View style={{ width: spacing.md }} />}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.bleedContent}
+                />
+              </View>
+            </Section>
+          )}
 
           {query.isPending && <ActivityIndicator color={theme.primary} style={styles.loader} />}
 
@@ -466,6 +546,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  season: {
+    width: 104,
+  },
+  seasonPoster: {
+    width: 104,
+    height: 156,
+  },
+  seasonBadge: {
+    position: 'absolute',
+    top: spacing.xs + 2,
+    left: spacing.xs + 2,
+  },
+  seasonName: {
+    marginTop: spacing.sm,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  seasonMeta: {
+    marginTop: 1,
+    fontSize: 12,
   },
   castRole: {
     marginTop: 2,

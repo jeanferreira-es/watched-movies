@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { combineReducers, configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
 import libraryReducer, { clearLibrary, hydrateLibrary, toggleFavorite, toggleStatus } from './librarySlice';
+import preferencesReducer, { hydratePreferences, setHideEpisodeSpoilers } from './preferencesSlice';
 import remindersReducer, { addReminder, hydrateReminders, removeReminder } from './remindersSlice';
 import themeReducer, { hydrateTheme, setThemeMode } from './themeSlice';
 
@@ -8,12 +9,14 @@ export const STORAGE_KEYS = {
   theme: '@watched-movies/theme-mode',
   library: '@watched-movies/library',
   reminders: '@watched-movies/reminders',
+  preferences: '@watched-movies/preferences',
 };
 
 const rootReducer = combineReducers({
   theme: themeReducer,
   library: libraryReducer,
   reminders: remindersReducer,
+  preferences: preferencesReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
@@ -45,6 +48,14 @@ export function makeStore(preloadedState?: Partial<RootState>) {
     },
   });
 
+  persistence.startListening({
+    actionCreator: setHideEpisodeSpoilers,
+    effect: async (_action, api) => {
+      const { hideEpisodeSpoilers } = api.getState().preferences;
+      await AsyncStorage.setItem(STORAGE_KEYS.preferences, JSON.stringify({ hideEpisodeSpoilers })).catch(() => {});
+    },
+  });
+
   return configureStore({
     reducer: rootReducer,
     preloadedState,
@@ -70,11 +81,13 @@ export async function loadPersistedState(target: AppStore = store) {
   let theme: string | null = null;
   let library: string | null = null;
   let reminders: string | null = null;
+  let preferences: string | null = null;
   try {
-    [theme, library, reminders] = await Promise.all([
+    [theme, library, reminders, preferences] = await Promise.all([
       AsyncStorage.getItem(STORAGE_KEYS.theme),
       AsyncStorage.getItem(STORAGE_KEYS.library),
       AsyncStorage.getItem(STORAGE_KEYS.reminders),
+      AsyncStorage.getItem(STORAGE_KEYS.preferences),
     ]);
   } catch {
     // sem dados salvos, segue com o padrão
@@ -82,4 +95,5 @@ export async function loadPersistedState(target: AppStore = store) {
   target.dispatch(hydrateTheme(theme));
   target.dispatch(hydrateLibrary(safeParse(library)));
   target.dispatch(hydrateReminders(safeParse(reminders)));
+  target.dispatch(hydratePreferences(safeParse(preferences)));
 }

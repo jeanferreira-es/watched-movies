@@ -1,10 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import appConfig from '../../../app.json';
 import type { IconName } from '../../components/icons';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearLibrary, selectEntries } from '../../store/librarySlice';
+import { setHideEpisodeSpoilers } from '../../store/preferencesSlice';
 import { selectReminders } from '../../store/remindersSlice';
 import { setThemeMode, type ThemeMode } from '../../store/themeSlice';
 import { radius, spacing, useAppTheme } from '../../theme';
@@ -73,6 +74,7 @@ export default function SettingsScreen() {
   const theme = useAppTheme();
   const dispatch = useAppDispatch();
   const mode = useAppSelector((state) => state.theme.mode);
+  const hideSpoilers = useAppSelector((state) => state.preferences.hideEpisodeSpoilers);
   const total = Object.keys(useAppSelector(selectEntries)).length;
   const reminders = Object.keys(useAppSelector(selectReminders)).length;
 
@@ -103,6 +105,23 @@ export default function SettingsScreen() {
               </Pressable>
             );
           })}
+        </View>
+      </Group>
+
+      <Group title="SÉRIES" footer="Esconde sinopses e imagens dos episódios até você tocar em cada um.">
+        <View style={styles.row}>
+          <View style={[styles.rowIcon, { backgroundColor: theme.primarySoft }]}>
+            <MaterialCommunityIcons name="eye-off-outline" size={18} color={theme.primary} />
+          </View>
+          <Text style={[styles.rowLabel, { color: theme.text }]}>Modo sem spoiler</Text>
+          <Switch
+            value={hideSpoilers}
+            onValueChange={(value) => {
+              dispatch(setHideEpisodeSpoilers(value));
+            }}
+            trackColor={{ true: theme.primary, false: theme.surfaceAlt }}
+            accessibilityLabel="Modo sem spoiler"
+          />
         </View>
       </Group>
 

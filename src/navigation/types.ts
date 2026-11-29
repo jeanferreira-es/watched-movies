@@ -19,6 +19,8 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   Details: { id: number; type: MediaType; item?: MediaSummary };
   List: { list: LibraryListKey };
+  Person: { id: number; name?: string };
+  Season: { tvId: number; seasonNumber: number; showName?: string };
   Settings: undefined;
 };
 
