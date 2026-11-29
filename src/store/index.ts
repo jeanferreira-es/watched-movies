@@ -1,6 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { combineReducers, configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit';
-import libraryReducer, { clearLibrary, hydrateLibrary, toggleFavorite, toggleStatus } from './librarySlice';
+import libraryReducer, {
+  clearLibrary,
+  createFolder,
+  deleteFolder,
+  hydrateFolders,
+  hydrateLibrary,
+  renameFolder,
+  toggleFavorite,
+  toggleInFolder,
+  toggleStatus,
+} from './librarySlice';
 import progressReducer, { clearShowProgress, hydrateProgress, setEpisodesWatched } from './progressSlice';
 import preferencesReducer, { hydratePreferences, setHideEpisodeSpoilers } from './preferencesSlice';
 import remindersReducer, { addReminder, hydrateReminders, removeReminder } from './remindersSlice';
@@ -9,6 +19,7 @@ import themeReducer, { hydrateTheme, setThemeMode } from './themeSlice';
 export const STORAGE_KEYS = {
   theme: '@watched-movies/theme-mode',
   library: '@watched-movies/library',
+  folders: '@watched-movies/folders',
   reminders: '@watched-movies/reminders',
   preferences: '@watched-movies/preferences',
   progress: '@watched-movies/progress',
@@ -36,10 +47,22 @@ export function makeStore(preloadedState?: Partial<RootState>) {
   });
 
   persistence.startListening({
-    matcher: isAnyOf(toggleStatus, toggleFavorite, clearLibrary, setEpisodesWatched),
+    matcher: isAnyOf(
+      toggleStatus,
+      toggleFavorite,
+      clearLibrary,
+      setEpisodesWatched,
+      createFolder,
+      renameFolder,
+      deleteFolder,
+      toggleInFolder,
+    ),
     effect: async (_action, api) => {
-      const { entries } = api.getState().library;
-      await AsyncStorage.setItem(STORAGE_KEYS.library, JSON.stringify(entries)).catch(() => {});
+      const { entries, folders } = api.getState().library;
+      await Promise.all([
+        AsyncStorage.setItem(STORAGE_KEYS.library, JSON.stringify(entries)),
+        AsyncStorage.setItem(STORAGE_KEYS.folders, JSON.stringify(folders)),
+      ]).catch(() => {});
     },
   });
 
@@ -94,18 +117,21 @@ export async function loadPersistedState(target: AppStore = store) {
   let reminders: string | null = null;
   let preferences: string | null = null;
   let progress: string | null = null;
+  let folders: string | null = null;
   try {
-    [theme, library, reminders, preferences, progress] = await Promise.all([
+    [theme, library, reminders, preferences, progress, folders] = await Promise.all([
       AsyncStorage.getItem(STORAGE_KEYS.theme),
       AsyncStorage.getItem(STORAGE_KEYS.library),
       AsyncStorage.getItem(STORAGE_KEYS.reminders),
       AsyncStorage.getItem(STORAGE_KEYS.preferences),
       AsyncStorage.getItem(STORAGE_KEYS.progress),
+      AsyncStorage.getItem(STORAGE_KEYS.folders),
     ]);
   } catch {
     // sem dados salvos, segue com o padrão
   }
   target.dispatch(hydrateTheme(theme));
+  target.dispatch(hydrateFolders(safeParse(folders)));
   target.dispatch(hydrateLibrary(safeParse(library)));
   target.dispatch(hydrateReminders(safeParse(reminders)));
   target.dispatch(hydratePreferences(safeParse(preferences)));

@@ -10,6 +10,7 @@ import { Fragment, type ReactNode, useCallback } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ErrorState from '../../components/ErrorState';
+import FolderPicker from '../../components/FolderPicker';
 import IconButton from '../../components/IconButton';
 import LibraryActions from '../../components/LibraryActions';
 import Poster from '../../components/Poster';
@@ -266,6 +267,7 @@ export default function DetailsScreen({ route, navigation }: RootStackScreenProp
 
           <View style={styles.actions}>
             <LibraryActions item={data} type={type} />
+            <FolderPicker item={data} type={type} />
             <ReminderButton item={data} details={details} type={type} />
             {!isMovie && details && <ShowProgressCard show={details} />}
             {trailer && (

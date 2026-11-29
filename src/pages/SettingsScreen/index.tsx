@@ -136,7 +136,7 @@ export default function SettingsScreen() {
           onPress={
             total
               ? () =>
-                  confirm('Apagar minhas listas?', 'Todos os títulos salvos serão removidos. Isso não pode ser desfeito.', () =>
+                  confirm('Apagar minhas listas?', 'Todos os títulos salvos e as suas pastas serão removidos. Isso não pode ser desfeito.', () =>
                     dispatch(clearLibrary()),
                   )
               : undefined

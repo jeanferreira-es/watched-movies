@@ -8,6 +8,7 @@ import { LIST_BY_KEY } from './constants/lists';
 import NotificationRouter, { navigationRef } from './navigation/NotificationRouter';
 import type { RootStackParamList } from './navigation/types';
 import DetailsScreen from './pages/DetailsScreen';
+import FolderScreen from './pages/FolderScreen';
 import ListScreen from './pages/ListScreen';
 import PersonScreen from './pages/PersonScreen';
 import SeasonScreen from './pages/SeasonScreen';
@@ -75,6 +76,7 @@ export default function Routes() {
           component={ListScreen}
           options={({ route }) => ({ title: LIST_BY_KEY[route.params.list].title, headerLargeTitle: true })}
         />
+        <Stack.Screen name="Folder" component={FolderScreen} options={{ title: 'Pasta', headerLargeTitle: true }} />
         <Stack.Screen
           name="Person"
           component={PersonScreen}

@@ -17,17 +17,32 @@ export interface LibraryEntry {
   date: string;
   status: ListStatus | null;
   favorite: boolean;
+  /** Pastas do usuário onde o título está. Só saem por ação manual. */
+  folders?: string[];
   updatedAt: number;
+}
+
+/** Pasta criada pelo usuário (ex.: "Ver com amigos"). */
+export interface Folder {
+  id: string;
+  name: string;
+  createdAt: number;
 }
 
 export interface LibraryState {
   entries: Record<string, LibraryEntry>;
+  folders: Record<string, Folder>;
   hydrated: boolean;
 }
 
+export const FOLDER_NAME_MAX = 40;
+
 export const entryKey = (type: MediaType, id: number) => `${type}:${id}`;
 
-const initialState: LibraryState = { entries: {}, hydrated: false };
+const initialState: LibraryState = { entries: {}, folders: {}, hydrated: false };
+
+/** Um título continua salvo enquanto tiver status, favorito ou alguma pasta. */
+const isEmpty = (entry: LibraryEntry) => !entry.status && !entry.favorite && !entry.folders?.length;
 
 interface ItemPayload {
   item: MediaSummary;
@@ -48,11 +63,12 @@ function upsert(state: LibraryState, { item, type, at }: ItemPayload, change: (e
     date: getDate(item) || prev?.date || '',
     status: prev?.status ?? null,
     favorite: prev?.favorite ?? false,
+    folders: prev?.folders ?? [],
     updatedAt: at,
   };
   change(entry);
 
-  if (!entry.status && !entry.favorite) delete state.entries[key];
+  if (isEmpty(entry)) delete state.entries[key];
   else state.entries[key] = entry;
 }
 
@@ -84,6 +100,49 @@ const librarySlice = createSlice({
     },
     clearLibrary(state) {
       state.entries = {};
+      state.folders = {};
+    },
+    createFolder: {
+      reducer(state, action: PayloadAction<Folder>) {
+        state.folders[action.payload.id] = action.payload;
+      },
+      prepare(name: string) {
+        const at = Date.now();
+        const id = `f_${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        return { payload: { id, name: name.trim().slice(0, FOLDER_NAME_MAX), createdAt: at } };
+      },
+    },
+    renameFolder(state, action: PayloadAction<{ id: string; name: string }>) {
+      const folder = state.folders[action.payload.id];
+      const name = action.payload.name.trim().slice(0, FOLDER_NAME_MAX);
+      if (folder && name) folder.name = name;
+    },
+    /** Exclui a pasta. Os títulos continuam nas outras listas; os que só estavam nela saem da biblioteca. */
+    deleteFolder(state, action: PayloadAction<string>) {
+      const id = action.payload;
+      delete state.folders[id];
+      for (const [key, entry] of Object.entries(state.entries)) {
+        if (!entry.folders?.includes(id)) continue;
+        entry.folders = entry.folders.filter((folder) => folder !== id);
+        if (isEmpty(entry)) delete state.entries[key];
+      }
+    },
+    /** Põe ou tira o título de uma pasta (sempre por ação do usuário). */
+    toggleInFolder: {
+      reducer(state, action: PayloadAction<ItemPayload & { folderId: string }>) {
+        const { folderId } = action.payload;
+        if (!state.folders[folderId]) return;
+        upsert(state, action.payload, (entry) => {
+          const folders = entry.folders ?? [];
+          entry.folders = folders.includes(folderId) ? folders.filter((id) => id !== folderId) : [...folders, folderId];
+        });
+      },
+      prepare(payload: { item: MediaSummary; type: MediaType; folderId: string }) {
+        return { payload: { ...payload, at: Date.now() } };
+      },
+    },
+    hydrateFolders(state, action: PayloadAction<Record<string, Folder> | null>) {
+      if (action.payload && typeof action.payload === 'object') state.folders = action.payload;
     },
     hydrateLibrary(state, action: PayloadAction<Record<string, LibraryEntry> | null>) {
       if (action.payload && typeof action.payload === 'object') state.entries = action.payload;
@@ -110,13 +169,48 @@ const librarySlice = createSlice({
   },
 });
 
-export const { toggleStatus, toggleFavorite, clearLibrary, hydrateLibrary } = librarySlice.actions;
+export const {
+  toggleStatus,
+  toggleFavorite,
+  clearLibrary,
+  hydrateLibrary,
+  createFolder,
+  renameFolder,
+  deleteFolder,
+  toggleInFolder,
+  hydrateFolders,
+} = librarySlice.actions;
 export default librarySlice.reducer;
 
 // Seletores
 type WithLibrary = { library: LibraryState };
 
 export const selectEntries = (state: WithLibrary) => state.library.entries;
+export const selectFolderMap = (state: WithLibrary) => state.library.folders;
+
+/** Pastas em ordem de criação. */
+export function sortedFolders(folders: Record<string, Folder>) {
+  return Object.values(folders).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** Títulos de uma pasta, mais recentes primeiro. */
+export function entriesInFolder(entries: Record<string, LibraryEntry>, folderId: string) {
+  return Object.values(entries)
+    .filter((entry) => entry.folders?.includes(folderId))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** Já existe outra pasta com esse nome (sem diferenciar maiúsculas e acentos)? */
+export function folderNameTaken(folders: Record<string, Folder>, name: string, exceptId?: string) {
+  const normalize = (value: string) =>
+    value
+      .trim()
+      .toLocaleLowerCase('pt-BR')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  const target = normalize(name);
+  return Object.values(folders).some((folder) => folder.id !== exceptId && normalize(folder.name) === target);
+}
 
 export const selectEntry = (state: WithLibrary, type: MediaType, id: number) =>
   state.library.entries[entryKey(type, id)] as LibraryEntry | undefined;

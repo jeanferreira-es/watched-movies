@@ -1,10 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { FlashList } from '@shopify/flash-list';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import BackdropCard from '../../components/BackdropCard';
 import ErrorState from '../../components/ErrorState';
+import FolderNameSheet from '../../components/FolderNameSheet';
+import FolderTile from '../../components/FolderTile';
 import IconButton from '../../components/IconButton';
 import PosterRow from '../../components/PosterRow';
 import PressableScale from '../../components/PressableScale';
@@ -14,8 +16,16 @@ import Skeleton from '../../components/Skeleton';
 import { LISTS } from '../../constants/lists';
 import type { TabScreenProps } from '../../navigation/types';
 import { useCategory, usePopular, usePullToRefresh, useTrending, useUpcoming } from '../../services/queries';
-import { useAppSelector } from '../../store/hooks';
-import { entriesForList, entryToSummary, selectEntries } from '../../store/librarySlice';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import {
+  createFolder,
+  entriesForList,
+  entriesInFolder,
+  entryToSummary,
+  selectEntries,
+  selectFolderMap,
+  sortedFolders,
+} from '../../store/librarySlice';
 import { episodeCode, nextEpisode, selectShows } from '../../store/progressSlice';
 import { radius, spacing, useAppTheme } from '../../theme';
 import type { MediaSummary } from '../../types/tmdb';
@@ -65,6 +75,59 @@ function MyLists({ onOpen }: { onOpen: (list: (typeof LISTS)[number]['key']) => 
           })}
         </View>
       ))}
+    </View>
+  );
+}
+
+/** Pastas do usuário em grade de 2 colunas, com um bloco para criar outra no fim. */
+function Folders({ onOpen }: { onOpen: (folderId: string) => void }) {
+  const theme = useAppTheme();
+  const dispatch = useAppDispatch();
+  const entries = useAppSelector(selectEntries);
+  const folders = sortedFolders(useAppSelector(selectFolderMap));
+  const [creating, setCreating] = useState(false);
+
+  const tiles: (string | null)[] = [...folders.map((folder) => folder.id), null]; // null = "Nova pasta"
+  const rows: (string | null)[][] = [];
+  for (let i = 0; i < tiles.length; i += 2) rows.push(tiles.slice(i, i + 2));
+
+  return (
+    <View style={styles.listGrid}>
+      {rows.map((row, index) => (
+        <View key={index} style={styles.listRow}>
+          {row.map((folderId) => {
+            const folder = folderId ? folders.find((item) => item.id === folderId) : undefined;
+            return folder ? (
+              <FolderTile key={folder.id} folder={folder} entries={entriesInFolder(entries, folder.id)} onPress={() => onOpen(folder.id)} />
+            ) : (
+              <PressableScale
+                key="new"
+                onPress={() => setCreating(true)}
+                style={[styles.newFolder, { borderColor: theme.border }]}
+                accessibilityRole="button"
+              >
+                <MaterialCommunityIcons name="folder-plus-outline" size={26} color={theme.primary} />
+                <Text style={[styles.listTitle, { color: theme.primary }]}>Nova pasta</Text>
+                {folders.length === 0 && (
+                  <Text style={[styles.listCount, { color: theme.textMuted }]}>Ex.: Ver com amigos</Text>
+                )}
+              </PressableScale>
+            );
+          })}
+          {row.length === 1 && <View style={styles.spacer} />}
+        </View>
+      ))}
+
+      {creating && (
+        <FolderNameSheet
+          onClose={() => setCreating(false)}
+          onSave={(name) => {
+            const { payload } = dispatch(createFolder(name));
+            setCreating(false);
+            onOpen(payload.id);
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -175,6 +238,9 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
           <SectionHeader title="Minhas listas" style={styles.section} />
           <MyLists onOpen={(list) => navigation.navigate('List', { list })} />
 
+          <SectionHeader title="Pastas" style={styles.section} />
+          <Folders onOpen={(folderId) => navigation.navigate('Folder', { folderId })} />
+
           <SectionHeader
             title="Estreias em breve"
             onAction={() => navigation.navigate('Movies', { preset: 'upcoming', at: Date.now() })}
@@ -220,6 +286,20 @@ const styles = StyleSheet.create({
   listGrid: {
     paddingHorizontal: spacing.xl,
     gap: GAP,
+  },
+  newFolder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 132,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+  },
+  spacer: {
+    flex: 1,
   },
   listRow: {
     flexDirection: 'row',
