@@ -37,28 +37,32 @@ function MyLists({ onOpen }: { onOpen: (list: (typeof LISTS)[number]['key']) => 
 
   return (
     <View style={styles.listGrid}>
-      {LISTS.map((list) => {
-        const count = counts[list.key] ?? 0;
-        return (
-          <PressableScale
-            key={list.key}
-            onPress={() => onOpen(list.key)}
-            style={[styles.listTile, { backgroundColor: theme.surface, borderColor: theme.border }]}
-            accessibilityRole="button"
-            accessibilityLabel={`${list.title}, ${count} títulos`}
-          >
-            <View style={[styles.listIcon, { backgroundColor: theme[list.color] }]}>
-              <MaterialCommunityIcons name={list.activeIcon} size={16} color="#11111B" />
-            </View>
-            <Text style={[styles.listTitle, { color: theme.text }]} numberOfLines={1}>
-              {list.title}
-            </Text>
-            <Text style={[styles.listCount, { color: theme.textMuted }]}>
-              {count === 1 ? '1 título' : `${count} títulos`}
-            </Text>
-          </PressableScale>
-        );
-      })}
+      {[LISTS.slice(0, 2), LISTS.slice(2, 4)].map((row, index) => (
+        <View key={index} style={styles.listRow}>
+          {row.map((list) => {
+            const count = counts[list.key] ?? 0;
+            return (
+              <PressableScale
+                key={list.key}
+                onPress={() => onOpen(list.key)}
+                style={[styles.listTile, { backgroundColor: theme.surface, borderColor: theme.border }]}
+                accessibilityRole="button"
+                accessibilityLabel={`${list.title}, ${count} títulos`}
+              >
+                <View style={[styles.listIcon, { backgroundColor: theme[list.color] }]}>
+                  <MaterialCommunityIcons name={list.activeIcon} size={16} color="#11111B" />
+                </View>
+                <Text style={[styles.listTitle, { color: theme.text }]} numberOfLines={1}>
+                  {list.title}
+                </Text>
+                <Text style={[styles.listCount, { color: theme.textMuted }]}>
+                  {count === 1 ? '1 título' : `${count} títulos`}
+                </Text>
+              </PressableScale>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -162,14 +166,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   listGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     paddingHorizontal: spacing.xl,
     gap: GAP,
   },
+  listRow: {
+    flexDirection: 'row',
+    gap: GAP,
+  },
   listTile: {
-    flexGrow: 1,
-    flexBasis: '45%',
+    flex: 1,
     padding: spacing.lg,
     borderRadius: radius.lg,
     borderWidth: StyleSheet.hairlineWidth,

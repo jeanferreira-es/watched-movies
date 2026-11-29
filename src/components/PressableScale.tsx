@@ -17,7 +17,13 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   scaleTo?: number;
 };
 
-/** Pressable com leve "encolhida" ao toque e feedback háptico. */
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/**
+ * Pressable com leve "encolhida" ao toque e feedback háptico.
+ * O estilo (inclusive flex/largura) vai no próprio elemento tocável, para ele
+ * participar do layout do pai como qualquer View.
+ */
 export default function PressableScale({ children, style, onPress, haptic = true, scaleTo = 0.96, ...rest }: Props) {
   const scale = useAnimatedValue(1);
 
@@ -25,7 +31,7 @@ export default function PressableScale({ children, style, onPress, haptic = true
     Animated.spring(scale, { toValue, useNativeDriver: Platform.OS !== 'web', speed: 40, bounciness: 6 }).start();
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPressIn={() => animateTo(scaleTo)}
       onPressOut={() => animateTo(1)}
       onPress={(event) => {
@@ -33,8 +39,9 @@ export default function PressableScale({ children, style, onPress, haptic = true
         onPress?.(event);
       }}
       {...rest}
+      style={[style, { transform: [{ scale }] }]}
     >
-      <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
-    </Pressable>
+      {children}
+    </AnimatedPressable>
   );
 }
