@@ -15,6 +15,7 @@
     "test:watch": "jest --watch",
     "doctor": "npx expo-doctor",
     "build:dev": "eas build --profile development",
+    "build:apk": "eas build --platform android --profile preview",
     "build:preview": "eas build --profile preview",
     "build:prod": "eas build --profile production",
     "update:preview": "eas update --channel preview",
