@@ -9,7 +9,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { type ReactNode, useCallback } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import EmptyState from '../../components/EmptyState';
+import ErrorState from '../../components/ErrorState';
 import IconButton from '../../components/IconButton';
 import LibraryActions from '../../components/LibraryActions';
 import Poster from '../../components/Poster';
@@ -238,13 +238,7 @@ export default function DetailsScreen({ route, navigation }: RootStackScreenProp
           {query.isPending && <ActivityIndicator color={theme.primary} style={styles.loader} />}
 
           {query.isError && !details && (
-            <EmptyState
-              icon="wifi-off"
-              title="Não carregamos todos os detalhes"
-              actionLabel="Tentar de novo"
-              onAction={() => query.refetch()}
-              style={styles.error}
-            />
+            <ErrorState error={query.error} onRetry={() => query.refetch()} style={styles.error} />
           )}
 
           {details && (

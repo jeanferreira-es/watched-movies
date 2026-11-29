@@ -1,0 +1,39 @@
+# Arquivos que NÃO vão para o servidor de build do EAS.
+# Igual ao .gitignore, exceto o .env: ele precisa ir para o build ter a chave do TMDB.
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native (gerado pelo `npx expo prebuild` / EAS)
+/ios
+/android
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+.env*.local
+
+# typescript
+*.tsbuildinfo

@@ -24,6 +24,8 @@ npm start            # abre no Expo Go (tecla i = simulador iOS)
 
 As pastas `ios/` e `android/` não são versionadas: são geradas pelo Expo (`npx expo prebuild`, `npx expo run:ios|android` ou EAS Build).
 
+> O `.env` vai para o build do EAS pelo `.easignore` (o `.gitignore` o deixaria de fora e o APK sairia sem chave). Se preferir, cadastre a chave com `eas env:create`. O script `scripts/check-env.js` interrompe o build se nenhuma chave for encontrada.
+>
 > Variáveis `EXPO_PUBLIC_*` vão embutidas no app. Use um token só de leitura do TMDB e, se o app for público, considere um backend intermediário.
 
 ## Scripts

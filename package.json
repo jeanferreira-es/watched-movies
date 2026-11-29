@@ -19,7 +19,8 @@
     "build:preview": "eas build --profile preview",
     "build:prod": "eas build --profile production",
     "update:preview": "eas update --channel preview",
-    "update:prod": "eas update --channel production"
+    "update:prod": "eas update --channel production",
+    "eas-build-pre-install": "node scripts/check-env.js"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
@@ -41,6 +42,7 @@
     "expo-image": "~58.0.19",
     "expo-linear-gradient": "~58.0.4",
     "expo-notifications": "~58.1.10",
+    "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.23",

@@ -2,6 +2,7 @@ import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import EmptyState from '../../components/EmptyState';
+import ErrorState from '../../components/ErrorState';
 import FilterSheet from '../../components/FilterSheet';
 import IconButton from '../../components/IconButton';
 import MediaGrid from '../../components/MediaGrid';
@@ -53,13 +54,7 @@ export default function BrowseScreen({ type, title, placeholder, preset }: Props
   else caption = 'Populares agora';
 
   const empty = list.isError ? (
-    <EmptyState
-      icon="wifi-off"
-      title="Algo deu errado"
-      message="Não conseguimos falar com o TMDB agora."
-      actionLabel="Tentar de novo"
-      onAction={() => list.refetch()}
-    />
+    <ErrorState error={list.error} onRetry={() => list.refetch()} />
   ) : (
     <EmptyState
       icon="magnify-close"

@@ -1,9 +1,12 @@
-import axios, { isCancel as axiosIsCancel } from 'axios';
+import axios, { isAxiosError, isCancel as axiosIsCancel } from 'axios';
 import type { Genre, MediaDetails, MediaSummary, MediaType, Paginated } from '../types/tmdb';
 import { buildDiscoverParams, DEFAULT_FILTERS, type MediaFilters, upcomingParams } from '../utils/filters';
 
 const ACCESS_TOKEN = process.env.EXPO_PUBLIC_TMDB_ACCESS_TOKEN;
 const API_KEY = process.env.EXPO_PUBLIC_TMDB_API_KEY;
+
+/** false quando o app foi gerado sem nenhuma chave do TMDB (ex.: build sem o .env). */
+export const hasCredentials = Boolean(ACCESS_TOKEN || API_KEY);
 
 /** Limite de páginas da API do TMDB. */
 export const MAX_PAGES = 500;
@@ -30,6 +33,18 @@ api.interceptors.request.use((config) => {
 });
 
 export const isCancel = axiosIsCancel;
+
+export type ApiProblem = 'missing-key' | 'invalid-key' | 'offline' | 'server';
+
+/** Classifica uma falha para a tela explicar o que aconteceu. */
+export function apiProblem(error: unknown): ApiProblem {
+  if (!hasCredentials) return 'missing-key';
+  if (isAxiosError(error)) {
+    if (error.response?.status === 401) return 'invalid-key';
+    if (!error.response) return 'offline';
+  }
+  return 'server';
+}
 
 export type ImageSize = 'w92' | 'w185' | 'w342' | 'w500' | 'w780' | 'w1280' | 'original';
 

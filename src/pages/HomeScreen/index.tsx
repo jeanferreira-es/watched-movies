@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useMemo } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import BackdropCard from '../../components/BackdropCard';
-import EmptyState from '../../components/EmptyState';
+import ErrorState from '../../components/ErrorState';
 import IconButton from '../../components/IconButton';
 import PosterRow from '../../components/PosterRow';
 import PressableScale from '../../components/PressableScale';
@@ -102,13 +102,7 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
       />
 
       {allFailed ? (
-        <EmptyState
-          icon="wifi-off"
-          title="Não foi possível carregar"
-          message="Verifique sua conexão e tente novamente."
-          actionLabel="Tentar de novo"
-          onAction={onRefresh}
-        />
+        <ErrorState error={trending.error} onRetry={onRefresh} />
       ) : (
         <>
           <SectionHeader title="Em alta hoje" style={styles.firstSection} />
