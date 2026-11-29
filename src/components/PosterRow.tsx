@@ -13,10 +13,12 @@ interface Props {
   type?: MediaType;
   loading?: boolean;
   caption?: 'year' | 'date';
+  /** Legenda por item no lugar do ano (ex.: próximo episódio). */
+  subtitleFor?: (item: MediaSummary) => string | undefined;
 }
 
 /** Fileira horizontal de pôsteres. */
-export default function PosterRow({ items = [], type, loading, caption }: Props) {
+export default function PosterRow({ items = [], type, loading, caption, subtitleFor }: Props) {
   if (loading) {
     return (
       <View style={[styles.content, styles.skeletons]}>
@@ -32,7 +34,7 @@ export default function PosterRow({ items = [], type, loading, caption }: Props)
       horizontal
       data={items}
       keyExtractor={(item) => `${item.media_type ?? type}-${item.id}`}
-      renderItem={({ item }) => <PosterCard item={item} type={type} width={CARD_WIDTH} caption={caption} />}
+      renderItem={({ item }) => <PosterCard item={item} type={type} width={CARD_WIDTH} caption={caption} subtitle={subtitleFor?.(item)} />}
       ItemSeparatorComponent={Separator}
       contentContainerStyle={styles.content}
       showsHorizontalScrollIndicator={false}

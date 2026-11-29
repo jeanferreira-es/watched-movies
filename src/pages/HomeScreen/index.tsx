@@ -13,10 +13,12 @@ import SectionHeader from '../../components/SectionHeader';
 import Skeleton from '../../components/Skeleton';
 import { LISTS } from '../../constants/lists';
 import type { TabScreenProps } from '../../navigation/types';
-import { usePopular, usePullToRefresh, useTrending, useUpcoming } from '../../services/queries';
+import { useCategory, usePopular, usePullToRefresh, useTrending, useUpcoming } from '../../services/queries';
 import { useAppSelector } from '../../store/hooks';
 import { entriesForList, entryToSummary, selectEntries } from '../../store/librarySlice';
+import { episodeCode, nextEpisode, selectShows } from '../../store/progressSlice';
 import { radius, spacing, useAppTheme } from '../../theme';
+import type { MediaSummary } from '../../types/tmdb';
 
 const GAP = spacing.md;
 
@@ -77,12 +79,43 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
   const movies = usePopular('movie');
   const series = usePopular('tv');
   const upcoming = useUpcoming();
+  const realities = useCategory('tv', 'reality');
+  const documentaries = useCategory('movie', 'documentary');
 
   const entries = useAppSelector(selectEntries);
-  const continueWatching = useMemo(() => entriesForList(entries, 'watching').map(entryToSummary), [entries]);
+  const shows = useAppSelector(selectShows);
+
+  // Séries com episódios marcados (mais recentes primeiro) + o resto da lista "Assistindo".
+  const { continueWatching, nextLabels } = useMemo(() => {
+    const labels = new Map<string, string>();
+    const tracked: MediaSummary[] = Object.values(shows)
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .map((show) => {
+        const next = nextEpisode(show);
+        labels.set(`tv-${show.tvId}`, next ? `Próximo: ${episodeCode(next)}` : 'Em dia');
+        return {
+          id: show.tvId,
+          media_type: 'tv',
+          name: show.name,
+          poster_path: show.poster_path,
+          backdrop_path: show.backdrop_path,
+        };
+      });
+    const rest = entriesForList(entries, 'watching')
+      .filter((entry) => !labels.has(`${entry.type}-${entry.id}`))
+      .map(entryToSummary);
+    return { continueWatching: [...tracked, ...rest], nextLabels: labels };
+  }, [shows, entries]);
 
   const { refreshing, onRefresh } = usePullToRefresh(() =>
-    Promise.all([trending.refetch(), movies.refetch(), series.refetch(), upcoming.refetch()]),
+    Promise.all([
+      trending.refetch(),
+      movies.refetch(),
+      series.refetch(),
+      upcoming.refetch(),
+      realities.refetch(),
+      documentaries.refetch(),
+    ]),
   );
 
   const allFailed = trending.isError && movies.isError && series.isError;
@@ -132,7 +165,10 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
                 onAction={() => navigation.navigate('List', { list: 'watching' })}
                 style={styles.section}
               />
-              <PosterRow items={continueWatching} />
+              <PosterRow
+                items={continueWatching}
+                subtitleFor={(item) => nextLabels.get(`${item.media_type}-${item.id}`)}
+              />
             </>
           )}
 
@@ -151,6 +187,20 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
 
           <SectionHeader title="Séries populares" onAction={() => navigation.navigate('Series')} style={styles.section} />
           <PosterRow items={series.data} type="tv" loading={series.isPending} />
+
+          <SectionHeader
+            title="Realities em alta"
+            onAction={() => navigation.navigate('Series', { category: 'reality', at: Date.now() })}
+            style={styles.section}
+          />
+          <PosterRow items={realities.data} type="tv" loading={realities.isPending} />
+
+          <SectionHeader
+            title="Documentários"
+            onAction={() => navigation.navigate('Movies', { category: 'documentary', at: Date.now() })}
+            style={styles.section}
+          />
+          <PosterRow items={documentaries.data} type="movie" loading={documentaries.isPending} />
         </>
       )}
     </ScrollView>

@@ -22,7 +22,9 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 export default function Routes() {
   const theme = useAppTheme();
   const hydrated = useAppSelector(
-    (state) => state.theme.hydrated && state.library.hydrated && state.reminders.hydrated && state.preferences.hydrated,
+    (state) => state.theme.hydrated && state.library.hydrated && state.reminders.hydrated &&
+      state.preferences.hydrated &&
+      state.progress.hydrated,
   );
   const [navigationReady, setNavigationReady] = useState(false);
 

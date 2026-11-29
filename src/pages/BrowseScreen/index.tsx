@@ -1,6 +1,7 @@
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Chip from '../../components/Chip';
 import EmptyState from '../../components/EmptyState';
 import ErrorState from '../../components/ErrorState';
 import FilterSheet from '../../components/FilterSheet';
@@ -13,7 +14,20 @@ import { useMediaInfinite, usePullToRefresh } from '../../services/queries';
 import type { BrowsePreset } from '../../navigation/types';
 import { spacing, useAppTheme } from '../../theme';
 import type { MediaType } from '../../types/tmdb';
-import { countActiveFilters, DEFAULT_FILTERS, type MediaFilters, SORT_OPTIONS } from '../../utils/filters';
+import {
+  type Category,
+  categoryOptions,
+  countActiveFilters,
+  DEFAULT_FILTERS,
+  type MediaFilters,
+  SORT_OPTIONS,
+} from '../../utils/filters';
+
+const CATEGORY_CAPTION: Record<Category, string> = {
+  all: 'Populares agora',
+  documentary: 'Documentários populares',
+  reality: 'Realities populares',
+};
 
 interface Props {
   type: MediaType;
@@ -35,9 +49,9 @@ export default function BrowseScreen({ type, title, placeholder, preset }: Props
   const [appliedPreset, setAppliedPreset] = useState<number | undefined>();
   if (preset?.at !== appliedPreset) {
     setAppliedPreset(preset?.at);
-    if (preset?.preset) {
+    if (preset?.preset || preset?.category) {
       setText('');
-      setFilters({ ...DEFAULT_FILTERS, period: preset.preset });
+      setFilters({ ...DEFAULT_FILTERS, period: preset.preset ?? 'any', category: preset.category ?? 'all' });
     }
   }
 
@@ -51,7 +65,10 @@ export default function BrowseScreen({ type, title, placeholder, preset }: Props
   let caption: string;
   if (query) caption = `Resultados para “${query}”`;
   else if (activeFilters) caption = `${sortLabel} · ${activeFilters} ${activeFilters === 1 ? 'filtro' : 'filtros'}`;
-  else caption = 'Populares agora';
+  else caption = CATEGORY_CAPTION[filters.category ?? 'all'];
+
+  const category = filters.category ?? 'all';
+  const setCategory = (value: Category) => setFilters((prev) => ({ ...prev, category: value }));
 
   const empty = list.isError ? (
     <ErrorState error={list.error} onRetry={() => list.refetch()} />
@@ -61,7 +78,7 @@ export default function BrowseScreen({ type, title, placeholder, preset }: Props
       title="Nada encontrado"
       message={query ? 'Tente outro título ou confira a grafia.' : 'Nenhum título com esses filtros. Que tal afrouxar algum?'}
       actionLabel={!query && activeFilters ? 'Limpar filtros' : undefined}
-      onAction={() => setFilters(DEFAULT_FILTERS)}
+      onAction={() => setFilters({ ...DEFAULT_FILTERS, category })}
     />
   );
 
@@ -77,6 +94,16 @@ export default function BrowseScreen({ type, title, placeholder, preset }: Props
             accessibilityLabel="Filtros"
           />
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
+          {categoryOptions(type).map((option) => (
+            <Chip
+              key={option.value}
+              label={option.label}
+              selected={category === option.value}
+              onPress={() => setCategory(option.value)}
+            />
+          ))}
+        </ScrollView>
       </ScreenHeader>
 
       <MediaGrid
@@ -125,6 +152,9 @@ const styles = StyleSheet.create({
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.sm,
+  },
+  categories: {
     gap: spacing.sm,
   },
   captionWrap: {

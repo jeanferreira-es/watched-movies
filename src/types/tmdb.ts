@@ -89,6 +89,10 @@ export interface MediaDetails extends MediaSummary {
   release_dates?: { results: { iso_3166_1: string; release_dates: { release_date: string; type: number }[] }[] };
   /** Temporadas (só séries). */
   seasons?: SeasonSummary[];
+  /** Último episódio já exibido (só séries). */
+  last_episode_to_air?: { air_date: string; season_number: number; episode_number: number; name?: string } | null;
+  /** Situação da série no TMDB: "Returning Series", "Ended", "Canceled"… */
+  status?: string;
   /** Próximo episódio agendado (só séries). */
   next_episode_to_air?: { air_date: string; season_number: number; episode_number: number; name?: string } | null;
 }

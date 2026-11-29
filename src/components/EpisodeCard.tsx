@@ -15,9 +15,13 @@ interface Props {
   /** Modo sem spoiler ativo e o usuário ainda não pediu para ver este episódio. */
   hidden: boolean;
   onReveal: () => void;
+  /** Marcado como visto pelo usuário. */
+  watched?: boolean;
+  /** Ausente quando o episódio ainda não pode ser marcado (não exibido ou série carregando). */
+  onToggleWatched?: () => void;
 }
 
-export default function EpisodeCard({ episode, now, hidden, onReveal }: Props) {
+export default function EpisodeCard({ episode, now, hidden, onReveal, watched = false, onToggleWatched }: Props) {
   const theme = useAppTheme();
   const aired = isAired(episode, now);
   const still = imageUrl(episode.still_path, 'w342');
@@ -27,7 +31,7 @@ export default function EpisodeCard({ episode, now, hidden, onReveal }: Props) {
   const overview = episode.overview?.trim();
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: watched ? theme.green : theme.border }]}>
       <View style={styles.top}>
         <View style={[styles.still, { backgroundColor: theme.surfaceAlt }]}>
           {still ? (
@@ -64,6 +68,19 @@ export default function EpisodeCard({ episode, now, hidden, onReveal }: Props) {
             <Text style={[styles.upcoming, { color: theme.primary }]}>Ainda não exibido</Text>
           )}
         </View>
+
+        {onToggleWatched && (
+          <Pressable
+            onPress={onToggleWatched}
+            hitSlop={8}
+            style={[styles.check, { backgroundColor: watched ? theme.green : theme.surfaceAlt }]}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: watched }}
+            accessibilityLabel={`Episódio ${episode.episode_number} visto`}
+          >
+            <MaterialCommunityIcons name="check" size={22} color={watched ? '#0B0B12' : theme.textSubtle} />
+          </Pressable>
+        )}
       </View>
 
       {!overview ? (
@@ -95,6 +112,14 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: 'row',
     gap: spacing.md,
+  },
+  check: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
   still: {
     width: 128,

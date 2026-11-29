@@ -17,6 +17,7 @@ import PosterRow from '../../components/PosterRow';
 import PressableScale from '../../components/PressableScale';
 import RatingBadge from '../../components/RatingBadge';
 import ReminderButton from '../../components/ReminderButton';
+import ShowProgressCard from '../../components/ShowProgressCard';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { imageUrl } from '../../services/api';
 import { useDetails } from '../../services/queries';
@@ -266,6 +267,7 @@ export default function DetailsScreen({ route, navigation }: RootStackScreenProp
           <View style={styles.actions}>
             <LibraryActions item={data} type={type} />
             <ReminderButton item={data} details={details} type={type} />
+            {!isMovie && details && <ShowProgressCard show={details} />}
             {trailer && (
               <PressableScale
                 style={[styles.trailer, { backgroundColor: theme.primary }]}

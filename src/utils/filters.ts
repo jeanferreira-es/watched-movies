@@ -12,11 +12,46 @@ export type PeriodKey =
   | '1990s'
   | 'older';
 
+/** Atalhos de catálogo além de filmes e séries de ficção. */
+export type Category = 'all' | 'documentary' | 'reality';
+
 export interface MediaFilters {
   sortBy: SortKey;
   genres: number[];
   period: PeriodKey;
   minRating: number | null;
+  category?: Category;
+}
+
+/** Gêneros do TMDB por trás de cada categoria (reality só existe para TV). */
+export const CATEGORY_GENRES: Record<Exclude<Category, 'all'>, number> = {
+  documentary: 99,
+  reality: 10764,
+};
+
+export function categoryOptions(type: MediaType): { value: Category; label: string }[] {
+  return type === 'movie'
+    ? [
+        { value: 'all', label: 'Todos' },
+        { value: 'documentary', label: 'Documentários' },
+      ]
+    : [
+        { value: 'all', label: 'Todas' },
+        { value: 'reality', label: 'Realities' },
+        { value: 'documentary', label: 'Documentários' },
+      ];
+}
+
+/** Categoria válida para o tipo (reality em filmes vira "todos"). */
+export function categoryGenre(type: MediaType, category: Category = 'all') {
+  if (category === 'all' || (category === 'reality' && type === 'movie')) return null;
+  return CATEGORY_GENRES[category];
+}
+
+/** Filtro local para resultados de busca, que a API não filtra por gênero. */
+export function matchesCategory(item: { genre_ids?: number[] }, type: MediaType, category: Category = 'all') {
+  const genre = categoryGenre(type, category);
+  return genre === null || !!item.genre_ids?.includes(genre);
 }
 
 export const DEFAULT_FILTERS: MediaFilters = {
@@ -124,7 +159,11 @@ export function buildDiscoverParams(type: MediaType, filters: MediaFilters, now 
       params.sort_by = 'popularity.desc';
   }
 
-  if (filters.genres.length) params.with_genres = filters.genres.join(',');
+  const category = categoryGenre(type, filters.category);
+  const genres = [...new Set([...(category ? [category] : []), ...filters.genres])];
+  if (genres.length) params.with_genres = genres.join(',');
+  // Documentários populares com pouquíssimos votos costumam ser vídeos avulsos; um piso pequeno limpa a lista.
+  if (filters.category === 'documentary') minVotes = Math.max(minVotes, 20);
   if (filters.minRating) {
     params['vote_average.gte'] = filters.minRating;
     minVotes = Math.max(minVotes, 50);

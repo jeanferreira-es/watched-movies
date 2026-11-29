@@ -1,7 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import type { MediaType } from '../types/tmdb';
-import { DEFAULT_FILTERS, type MediaFilters } from '../utils/filters';
+import { type Category, DEFAULT_FILTERS, matchesCategory, type MediaFilters } from '../utils/filters';
 import { dedupeById } from '../utils/media';
 import {
   fetchDetails,
@@ -81,9 +81,20 @@ export function useSeason(tvId: number, seasonNumber: number) {
   });
 }
 
+/** Primeira página de uma categoria (realities, documentários) para as fileiras da Início. */
+export function useCategory(type: MediaType, category: Exclude<Category, 'all'>) {
+  const filters: MediaFilters = { ...DEFAULT_FILTERS, category };
+  return useQuery({
+    queryKey: queryKeys.list(type, '', filters),
+    queryFn: ({ signal }) => fetchList({ type, filters, signal }),
+    select: (page) => page.results.filter((item) => item.poster_path),
+  });
+}
+
 /** Lista infinita: busca por nome (ignora filtros) ou /discover com filtros. */
 export function useMediaInfinite(type: MediaType, query: string, filters: MediaFilters) {
-  const effectiveFilters = query ? DEFAULT_FILTERS : filters;
+  // Busca por nome ignora filtros (a API não os aceita), mas mantém a categoria, filtrada localmente.
+  const effectiveFilters = query ? { ...DEFAULT_FILTERS, category: filters.category } : filters;
 
   const result = useInfiniteQuery({
     queryKey: queryKeys.list(type, query, effectiveFilters),
@@ -93,7 +104,10 @@ export function useMediaInfinite(type: MediaType, query: string, filters: MediaF
     placeholderData: keepPreviousData,
   });
 
-  const items = useMemo(() => dedupeById(result.data?.pages.flatMap((page) => page.results) ?? []), [result.data]);
+  const items = useMemo(() => {
+    const all = dedupeById(result.data?.pages.flatMap((page) => page.results) ?? []);
+    return query ? all.filter((item) => matchesCategory(item, type, filters.category)) : all;
+  }, [result.data, query, type, filters.category]);
 
   return { ...result, items };
 }

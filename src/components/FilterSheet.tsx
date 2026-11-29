@@ -47,7 +47,7 @@ export default function FilterSheet({ type, initial, onApply, onClose }: Props) 
       title="Filtros"
       onClose={onClose}
       headerAction={
-        <Pressable onPress={() => setDraft(DEFAULT_FILTERS)} hitSlop={10} accessibilityRole="button">
+        <Pressable onPress={() => setDraft({ ...DEFAULT_FILTERS, category: draft.category })} hitSlop={10} accessibilityRole="button">
           <Text style={[styles.reset, { color: theme.primary }]}>Limpar</Text>
         </Pressable>
       }

@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Chip from '../../components/Chip';
 import EpisodeCard from '../../components/EpisodeCard';
@@ -12,9 +12,10 @@ import type { RootStackScreenProps } from '../../navigation/types';
 import { useDetails, useSeason } from '../../services/queries';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { setHideEpisodeSpoilers } from '../../store/preferencesSlice';
+import { isWatched, selectShowProgress, setEpisodesWatched } from '../../store/progressSlice';
 import { radius, spacing, useAppTheme } from '../../theme';
 import type { Episode } from '../../types/tmdb';
-import { bestEpisode, seasonAverage, seasonLabel, sortSeasons } from '../../utils/episodes';
+import { bestEpisode, isAired, seasonAverage, seasonLabel, sortSeasons } from '../../utils/episodes';
 import { formatRating } from '../../utils/media';
 
 /** Episódios de uma temporada: nota de cada um (lista e gráfico) e sinopses com proteção contra spoiler. */
@@ -24,12 +25,14 @@ export default function SeasonScreen({ route, navigation }: RootStackScreenProps
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const hideSpoilers = useAppSelector((state) => state.preferences.hideEpisodeSpoilers);
+  const progress = useAppSelector((state) => selectShowProgress(state, tvId));
 
   const [seasonNumber, setSeasonNumber] = useState(route.params.seasonNumber);
   const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
   const [seasonOverviewRevealed, setSeasonOverviewRevealed] = useState(false);
   const [now] = useState(() => new Date());
   const listRef = useRef<FlashListRef<Episode>>(null);
+  const scrolledToTarget = useRef(false);
 
   const show = useDetails('tv', tvId);
   const seasons = useMemo(() => sortSeasons(show.data?.seasons), [show.data]);
@@ -49,6 +52,49 @@ export default function SeasonScreen({ route, navigation }: RootStackScreenProps
   const overviewHidden = hideSpoilers && seasonNumber > 1 && !seasonOverviewRevealed;
 
   const reveal = (id: number) => setRevealed((prev) => new Set(prev).add(id));
+
+  // Veio de "Continuar" nos Detalhes: rola até o próximo episódio quando a temporada carregar.
+  useEffect(() => {
+    const target = route.params.episodeNumber;
+    if (!target || scrolledToTarget.current || season?.season_number !== route.params.seasonNumber) return;
+    const index = episodes.findIndex((episode) => episode.episode_number === target);
+    if (index < 0) return;
+    scrolledToTarget.current = true;
+    const timer = setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewOffset: 12 }), 350);
+    return () => clearTimeout(timer);
+  }, [episodes, season?.season_number, route.params.episodeNumber, route.params.seasonNumber]);
+
+  const airedHere = episodes.filter((episode) => isAired(episode, now)).map((episode) => episode.episode_number);
+  const watchedHere = airedHere.filter((number) => isWatched(progress, seasonNumber, number));
+  const seasonComplete = airedHere.length > 0 && watchedHere.length === airedHere.length;
+
+  function markEpisodes(numbers: number[], watched: boolean) {
+    if (!show.data || !numbers.length) return;
+    dispatch(setEpisodesWatched({ show: show.data, season: seasonNumber, episodes: numbers, watched }));
+  }
+
+  function toggleEpisode(episode: Episode) {
+    const number = episode.episode_number;
+    if (isWatched(progress, seasonNumber, number)) {
+      markEpisodes([number], false);
+      return;
+    }
+    const earlier = airedHere.filter((n) => n < number && !isWatched(progress, seasonNumber, n));
+    if (!earlier.length || Platform.OS === 'web') {
+      markEpisodes([number], true);
+      return;
+    }
+    Alert.alert(
+      `Marcar até o E${number}?`,
+      earlier.length === 1
+        ? 'O episódio anterior desta temporada ainda não está marcado.'
+        : `${earlier.length} episódios anteriores desta temporada ainda não estão marcados.`,
+      [
+        { text: 'Só este', onPress: () => markEpisodes([number], true) },
+        { text: 'Este e os anteriores', onPress: () => markEpisodes([...earlier, number], true) },
+      ],
+    );
+  }
 
   const header = (
     <View style={styles.header}>
@@ -94,6 +140,38 @@ export default function SeasonScreen({ route, navigation }: RootStackScreenProps
           <Text style={[styles.seasonMeta, { color: theme.textMuted }]}>
             {[year, `${episodes.length} episódios`].filter(Boolean).join(' · ')}
           </Text>
+
+          {airedHere.length > 0 && (
+            <View style={[styles.progressCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+              <View style={styles.progressTop}>
+                <Text style={[styles.progressText, { color: theme.text }]}>
+                  {watchedHere.length} de {airedHere.length} vistos
+                </Text>
+                <Pressable
+                  onPress={() => markEpisodes(airedHere, !seasonComplete)}
+                  disabled={!show.data}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.progressAction, { color: theme.primary, opacity: show.data ? 1 : 0.4 }]}>
+                    {seasonComplete ? 'Desmarcar temporada' : 'Marcar temporada como vista'}
+                  </Text>
+                </Pressable>
+              </View>
+              <View
+                style={[styles.progressTrack, { backgroundColor: theme.surfaceAlt }]}
+                accessibilityRole="progressbar"
+                accessibilityValue={{ min: 0, max: airedHere.length, now: watchedHere.length }}
+              >
+                <View
+                  style={[
+                    styles.progressFill,
+                    { backgroundColor: theme.green, width: `${(watchedHere.length / airedHere.length) * 100}%` },
+                  ]}
+                />
+              </View>
+            </View>
+          )}
 
           {average !== null && (
             <View style={styles.stats}>
@@ -160,10 +238,12 @@ export default function SeasonScreen({ route, navigation }: RootStackScreenProps
               now={now}
               hidden={hideSpoilers && !revealed.has(item.id)}
               onReveal={() => reveal(item.id)}
+              watched={isWatched(progress, seasonNumber, item.episode_number)}
+              onToggleWatched={show.data && isAired(item, now) ? () => toggleEpisode(item) : undefined}
             />
           </View>
         )}
-        extraData={{ hideSpoilers, revealed }}
+        extraData={{ hideSpoilers, revealed, progress, seasonNumber, ready: !!show.data }}
         ListHeaderComponent={header}
         contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: insets.bottom + spacing.xl }}
       />
@@ -215,6 +295,35 @@ const styles = StyleSheet.create({
   seasonMeta: {
     fontSize: 14,
     marginTop: -spacing.sm,
+  },
+  progressCard: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  progressTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  progressText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  progressAction: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  progressTrack: {
+    height: 8,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 4,
   },
   stats: {
     flexDirection: 'row',

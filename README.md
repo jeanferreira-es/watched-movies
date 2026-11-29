@@ -11,6 +11,8 @@ App para descobrir filmes e séries e organizar o que você está vendo, com dad
 - **Filmes e Séries**: busca por nome e filtros (ordenação, gêneros, época, nota mínima) via `/discover`
 - **Detalhes**: trailer, onde assistir no Brasil (JustWatch), ficha técnica, elenco e recomendações
 - **Pessoas**: toque num ator, diretor ou roteirista para ver a filmografia completa (atuação, direção e roteiro; filmes e séries)
+- **Acompanhar séries**: marque episódios vistos (um a um, “até aqui” ou a temporada inteira); o app mostra onde você parou, o progresso e o próximo episódio, nos Detalhes e em “Continuar assistindo”
+- **Realities e documentários**: categorias nas abas Filmes e Séries e fileiras próprias na Início
 - **Temporadas**: nota de cada episódio em lista e gráfico, média e melhor episódio, com modo sem spoiler (sinopses e imagens escondidas até tocar)
 - **Lembretes**: notificação local na estreia do filme (data do Brasil), no próximo episódio da série ou num horário escolhido
 - **Estreias em breve** na Início e filtros “Em breve” / “Próximo ano”

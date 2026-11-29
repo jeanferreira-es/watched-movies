@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { MediaSummary, MediaType } from '../types/tmdb';
 import { getDate, getTitle } from '../utils/media';
+import { setEpisodesWatched } from './progressSlice';
 
 /** Status exclusivos (um título está em no máximo um deles). Favorito é independente. */
 export type ListStatus = 'watchlist' | 'watching' | 'watched';
@@ -88,6 +89,24 @@ const librarySlice = createSlice({
       if (action.payload && typeof action.payload === 'object') state.entries = action.payload;
       state.hydrated = true;
     },
+  },
+  extraReducers: (builder) => {
+    // Marcou um episódio como visto: a série passa para "Assistindo" (a menos que já esteja em "Assistidos").
+    builder.addCase(setEpisodesWatched, (state, action) => {
+      const { show, watched, at } = action.payload;
+      if (!watched) return;
+      const item: MediaSummary = {
+        id: show.id,
+        name: show.name,
+        poster_path: show.poster_path,
+        backdrop_path: show.backdrop_path,
+        vote_average: show.vote_average,
+        first_air_date: show.first_air_date,
+      };
+      upsert(state, { item, type: 'tv', at }, (entry) => {
+        if (entry.status !== 'watched') entry.status = 'watching';
+      });
+    });
   },
 });
 
