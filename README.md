@@ -17,7 +17,7 @@ App para descobrir filmes e séries e organizar o que você está vendo, com dad
 ```bash
 npm install
 cp .env.example .env   # preencha EXPO_PUBLIC_TMDB_ACCESS_TOKEN
-npx expo start
+npm start            # abre no Expo Go (tecla i = simulador iOS)
 ```
 
 As pastas `ios/` e `android/` não são versionadas: são geradas pelo Expo (`npx expo prebuild`, `npx expo run:ios|android` ou EAS Build).
