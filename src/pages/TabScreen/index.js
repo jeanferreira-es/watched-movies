@@ -1,121 +1,68 @@
-import React from 'react';
-import { View, StyleSheet, StatusBar, Text } from 'react-native';
-// import { createMaterialBottomTabNavigator } from '@react-navigation/material-bottom-tabs';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'; 
-import { connect } from 'react-redux';
-import colors from '../../styles/colors';
-
-//Importação das páginas 
+import { BlurView } from 'expo-blur';
+import { Platform, StyleSheet } from 'react-native';
+import { useAppTheme } from '../../theme';
 import HomeScreen from '../HomeScreen';
 import MovieScreen from '../MovieScreen';
 import SerieScreen from '../SerieScreen';
 import SharedScreen from '../SharedScreen';
 
-// const Tab = createMaterialBottomTabNavigator();
 const Tab = createBottomTabNavigator();
 
-function index({ theme }){
-    return (
-        <>
-            <StatusBar barStyle={theme.statusBarStyle} backgroundColor={theme.statusBarColor}/>
-            <Tab.Navigator
-                initialRouteName='Home'
-                tabBarOptions={{
-                    style: {
-                        backgroundColor: colors.darkDracula,
-                        elevation: 10,
-                        borderTopColor: colors.black
-                    },
-                    inactiveBackgroundColor: true,
-                    activeTintColor: colors.white,
-                    inactiveTintColor: colors.white25,
-                }}
-                
-            >
-                <Tab.Screen 
-                    name='Home' 
-                    component={HomeScreen} 
-                    options={{
-                        title: 'Início',
-                        // tabBarLabel: ({ focused }) => (<Text style={{ display: focused ? 'flex' : 'none', color: colors.white, fontSize: 12}}>Início</Text>),
-                        tabBarIcon: ({ focused }) => (
-                            <View style={focused ? styles.circle : {}}>
-                                <MaterialCommunityIcons 
-                                    name={focused ? 'play' : 'play-outline'} 
-                                    color={focused ? colors.purple : colors.lightPurple} 
-                                    size={focused ? 26: 23}/>
-                            </View>
-                        )
-                    }}
-                />
-                <Tab.Screen 
-                    name='Movies' 
-                    component={MovieScreen}
-                    options={{
-                        title: 'Filmes',
-                        // tabBarLabel: ({ focused }) => (<Text style={{ display: focused ? 'flex' : 'none', color: colors.white, fontSize: 12}}>Filmes</Text>),
-                        tabBarIcon: ({ focused }) => (
-                            <View style={focused ? styles.circle : {}}>
-                                <MaterialCommunityIcons 
-                                    name={focused ? 'movie-open' : 'movie-outline'} 
-                                    color={focused ? colors.purple : colors.lightPurple} 
-                                    size={focused ? 26 : 23}/>
-                            </View>
-                        )
-                    }}
-                />
-                <Tab.Screen 
-                    name='Series' 
-                    component={SerieScreen}
-                    options={{
-                        title: 'Séries',
-                        // tabBarLabel: ({ focused }) => (<Text style={{ display: focused ? 'flex' : 'none', color: colors.white, fontSize: 12}}>Séries</Text>),
-                        tabBarIcon: ({ focused }) => (
-                            <View style={focused ? styles.circle : {}}>
-                                <MaterialCommunityIcons 
-                                    name='movie-roll' 
-                                    color={focused ? colors.purple : colors.lightPurple} 
-                                    size={focused ? 26: 23}/>
-                            </View>
-                        )
-                    }}
-                />
-                <Tab.Screen 
-                    name='Shared' 
-                    component={SharedScreen}
-                    options={{
-                        title: 'Indicados',
-                        // tabBarLabel: ({ focused }) => (<Text style={{ display: focused ? 'flex' : 'none', color: colors.white, fontSize: 12}}>Indicados</Text>),
-                        tabBarIcon: ({ focused }) => (
-                            <View style={focused ? styles.circle : {}}>
-                                <MaterialCommunityIcons 
-                                    name={focused ? 'play-box-multiple' : 'play-box-multiple-outline'} 
-                                    color={focused ? colors.purple : colors.lightPurple} 
-                                    size={focused ? 26: 23}/>
-                            </View>
-                        )
-                    }}
-                />
-            </Tab.Navigator>
-        </>
-    )
+const TABS = [
+  { name: 'Home', title: 'Início', component: HomeScreen, icon: ['home-variant', 'home-variant-outline'] },
+  { name: 'Movies', title: 'Filmes', component: MovieScreen, icon: ['movie-open', 'movie-open-outline'] },
+  { name: 'Series', title: 'Séries', component: SerieScreen, icon: ['television-classic', 'television'] },
+  { name: 'Shared', title: 'Indicados', component: SharedScreen, icon: ['account-heart', 'account-heart-outline'] },
+];
+
+export default function TabScreen() {
+  const theme = useAppTheme();
+  const isIOS = Platform.OS === 'ios';
+
+  return (
+    <Tab.Navigator
+      initialRouteName="Home"
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.primary,
+        tabBarInactiveTintColor: theme.textSubtle,
+        tabBarLabelStyle: styles.label,
+        tabBarStyle: {
+          position: 'absolute',
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: theme.border,
+          backgroundColor: isIOS ? 'transparent' : theme.tabBar,
+          elevation: 0,
+        },
+        tabBarBackground: isIOS
+          ? () => (
+              <BlurView tint={theme.dark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'} intensity={90} style={StyleSheet.absoluteFill} />
+            )
+          : undefined,
+      }}
+    >
+      {TABS.map(({ name, title, component, icon }) => (
+        <Tab.Screen
+          key={name}
+          name={name}
+          component={component}
+          options={{
+            title,
+            tabBarIcon: ({ focused, color, size }) => (
+              <MaterialCommunityIcons name={focused ? icon[0] : icon[1]} color={color} size={size} />
+            ),
+          }}
+        />
+      ))}
+    </Tab.Navigator>
+  );
 }
 
 const styles = StyleSheet.create({
-    circle: {
-        width: 50,
-        height: 50,
-        position: 'absolute',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: '#333842',
-        borderRadius: 50,
-        elevation: 4,
-        top: -26,
-    }
+  label: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
 });
-
-export default connect(state => ({
-    theme: state.theme.theme
-}))(index);

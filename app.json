@@ -1,4 +1,20 @@
 {
-  "name": "WatchedMovies",
-  "displayName": "WatchedMovies"
+  "expo": {
+    "name": "Watched Movies",
+    "slug": "watched-movies",
+    "scheme": "watchedmovies",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.watchedmovies"
+    },
+    "android": {
+      "package": "com.watchedmovies",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": []
+  }
 }

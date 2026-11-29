@@ -1,20 +1,31 @@
-import React from 'react';
-import { Container } from './styles';
-import { connect } from 'react-redux';
+import { StyleSheet, View } from 'react-native';
+import EmptyState from '../../components/EmptyState';
+import ScreenHeader from '../../components/ScreenHeader';
+import { useAppTheme } from '../../theme';
 
-import Header from '../../components/HeaderComponent';
-import List from '../../components/ListComponent';
+export default function SharedScreen() {
+  const theme = useAppTheme();
 
-function index({ theme }){
-
-    return(
-        <Container style={{ backgroundColor: theme.backgroundColor }}>
-            <Header showSearch='flex' showPlus='flex' showAux='none' iconAux='filter-variant'/>
-            <List horizontal={false} emptyMessage='Não há nenhuma série'/>
-        </Container>
-    )
+  return (
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScreenHeader title="Indicados" subtitle="O que te recomendaram para assistir" />
+      <EmptyState
+        icon="account-heart-outline"
+        title="Nenhuma indicação ainda"
+        message="Quando alguém te indicar um filme ou uma série, ele aparece aqui."
+        style={styles.empty}
+      />
+    </View>
+  );
 }
 
-export default connect(state => ({
-    theme: state.theme.theme
-}))(index);
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  empty: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingBottom: 120,
+  },
+});
