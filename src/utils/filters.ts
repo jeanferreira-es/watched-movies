@@ -1,7 +1,16 @@
 import type { MediaType } from '../types/tmdb';
 
 export type SortKey = 'popularity' | 'rating' | 'recent';
-export type PeriodKey = 'any' | 'thisYear' | '2020s' | '2010s' | '2000s' | '1990s' | 'older';
+export type PeriodKey =
+  | 'any'
+  | 'upcoming'
+  | 'nextYear'
+  | 'thisYear'
+  | '2020s'
+  | '2010s'
+  | '2000s'
+  | '1990s'
+  | 'older';
 
 export interface MediaFilters {
   sortBy: SortKey;
@@ -25,6 +34,8 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 
 export const PERIOD_OPTIONS: { value: PeriodKey; label: string }[] = [
   { value: 'any', label: 'Qualquer época' },
+  { value: 'upcoming', label: 'Em breve' },
+  { value: 'nextYear', label: 'Próximo ano' },
   { value: 'thisYear', label: 'Este ano' },
   { value: '2020s', label: 'Anos 2020' },
   { value: '2010s', label: 'Anos 2010' },
@@ -40,11 +51,34 @@ export const RATING_OPTIONS: { value: number | null; label: string }[] = [
   { value: 8, label: '8+' },
 ];
 
-const toISODate = (date: Date) => date.toISOString().slice(0, 10);
+/** Data no fuso do aparelho no formato AAAA-MM-DD (toISOString usaria UTC e erraria o dia à noite). */
+export function toLocalISODate(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function addDays(date: Date, days: number) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function addMonths(date: Date, months: number) {
+  const next = new Date(date);
+  next.setMonth(next.getMonth() + months);
+  return next;
+}
+
+/** Períodos que olham para o futuro (títulos que ainda não estrearam). */
+export const isFuturePeriod = (period: PeriodKey) => period === 'upcoming' || period === 'nextYear';
 
 export function periodRange(period: PeriodKey, now = new Date()): { gte?: string; lte?: string } {
   const year = now.getFullYear();
   switch (period) {
+    case 'upcoming':
+      return { gte: toLocalISODate(addDays(now, 1)) };
+    case 'nextYear':
+      return { gte: `${year + 1}-01-01`, lte: `${year + 1}-12-31` };
     case 'thisYear':
       return { gte: `${year}-01-01`, lte: `${year}-12-31` };
     case '2020s':
@@ -65,6 +99,7 @@ export function periodRange(period: PeriodKey, now = new Date()): { gte?: string
 /** Converte os filtros da UI em parâmetros do endpoint /discover do TMDB. */
 export function buildDiscoverParams(type: MediaType, filters: MediaFilters, now = new Date()) {
   const dateField = type === 'movie' ? 'primary_release_date' : 'first_air_date';
+  const future = isFuturePeriod(filters.period);
   const params: Record<string, string | number> = {};
   let minVotes = 0;
   let { gte, lte } = periodRange(filters.period, now);
@@ -74,13 +109,17 @@ export function buildDiscoverParams(type: MediaType, filters: MediaFilters, now 
       params.sort_by = 'vote_average.desc';
       minVotes = 300; // evita títulos obscuros com nota 10 e 2 votos
       break;
-    case 'recent': {
-      params.sort_by = `${dateField}.desc`;
-      const today = toISODate(now);
-      lte = !lte || lte > today ? today : lte; // só o que já estreou
-      minVotes = 20;
+    case 'recent':
+      if (future) {
+        // no futuro, "lançamentos" = o que estreia primeiro
+        params.sort_by = `${dateField}.asc`;
+      } else {
+        params.sort_by = `${dateField}.desc`;
+        const today = toLocalISODate(now);
+        lte = !lte || lte > today ? today : lte; // só o que já estreou
+        minVotes = 20;
+      }
       break;
-    }
     default:
       params.sort_by = 'popularity.desc';
   }
@@ -95,6 +134,16 @@ export function buildDiscoverParams(type: MediaType, filters: MediaFilters, now 
   if (lte) params[`${dateField}.lte`] = lte;
 
   return params;
+}
+
+/** Filmes que estreiam de amanhã até `months` meses à frente, em cinema ou digital. */
+export function upcomingParams(now = new Date(), months = 12) {
+  return {
+    sort_by: 'popularity.desc',
+    'primary_release_date.gte': toLocalISODate(addDays(now, 1)),
+    'primary_release_date.lte': toLocalISODate(addMonths(now, months)),
+    with_release_type: '2|3|4',
+  };
 }
 
 export function countActiveFilters(filters: MediaFilters) {

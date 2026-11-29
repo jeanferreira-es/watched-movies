@@ -2,11 +2,15 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { LibraryListKey } from '../store/librarySlice';
+import type { PeriodKey } from '../utils/filters';
 import type { MediaSummary, MediaType } from '../types/tmdb';
+
+/** Abre a aba com um período pré-selecionado; `at` diferencia navegações repetidas. */
+export type BrowsePreset = { preset?: Extract<PeriodKey, 'upcoming' | 'nextYear'>; at?: number } | undefined;
 
 export type TabParamList = {
   Home: undefined;
-  Movies: undefined;
+  Movies: BrowsePreset;
   Series: undefined;
   Shared: undefined;
 };

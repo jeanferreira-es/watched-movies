@@ -12,10 +12,11 @@ interface Props {
   items?: MediaSummary[];
   type?: MediaType;
   loading?: boolean;
+  caption?: 'year' | 'date';
 }
 
 /** Fileira horizontal de pôsteres. */
-export default function PosterRow({ items = [], type, loading }: Props) {
+export default function PosterRow({ items = [], type, loading, caption }: Props) {
   if (loading) {
     return (
       <View style={[styles.content, styles.skeletons]}>
@@ -31,7 +32,7 @@ export default function PosterRow({ items = [], type, loading }: Props) {
       horizontal
       data={items}
       keyExtractor={(item) => `${item.media_type ?? type}-${item.id}`}
-      renderItem={({ item }) => <PosterCard item={item} type={type} width={CARD_WIDTH} />}
+      renderItem={({ item }) => <PosterCard item={item} type={type} width={CARD_WIDTH} caption={caption} />}
       ItemSeparatorComponent={Separator}
       contentContainerStyle={styles.content}
       showsHorizontalScrollIndicator={false}

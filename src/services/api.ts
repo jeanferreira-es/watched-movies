@@ -1,6 +1,6 @@
 import axios, { isCancel as axiosIsCancel } from 'axios';
 import type { Genre, MediaDetails, MediaSummary, MediaType, Paginated } from '../types/tmdb';
-import { buildDiscoverParams, DEFAULT_FILTERS, type MediaFilters } from '../utils/filters';
+import { buildDiscoverParams, DEFAULT_FILTERS, type MediaFilters, upcomingParams } from '../utils/filters';
 
 const ACCESS_TOKEN = process.env.EXPO_PUBLIC_TMDB_ACCESS_TOKEN;
 const API_KEY = process.env.EXPO_PUBLIC_TMDB_API_KEY;
@@ -70,9 +70,18 @@ export async function fetchTrending({ signal }: { signal?: AbortSignal } = {}) {
 export async function fetchDetails({ type, id, signal }: { type: MediaType; id: number; signal?: AbortSignal }) {
   const { data } = await api.get<MediaDetails>(`/${type}/${id}`, {
     params: {
-      append_to_response: 'credits,videos,watch/providers,recommendations,similar',
+      append_to_response: `credits,videos,watch/providers,recommendations,similar${type === 'movie' ? ',release_dates' : ''}`,
       include_video_language: 'pt,en,null',
     },
+    signal,
+  });
+  return data;
+}
+
+/** Filmes que ainda vão estrear (de amanhã até `months` meses), dos mais aguardados para os menos. */
+export async function fetchUpcoming({ months = 12, signal }: { months?: number; signal?: AbortSignal } = {}) {
+  const { data } = await api.get<Paginated<MediaSummary>>('/discover/movie', {
+    params: { ...upcomingParams(new Date(), months), include_adult: false },
     signal,
   });
   return data;

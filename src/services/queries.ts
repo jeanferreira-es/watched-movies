@@ -3,10 +3,11 @@ import { useCallback, useMemo, useState } from 'react';
 import type { MediaType } from '../types/tmdb';
 import { DEFAULT_FILTERS, type MediaFilters } from '../utils/filters';
 import { dedupeById } from '../utils/media';
-import { fetchDetails, fetchGenres, fetchList, fetchPopular, fetchTrending, MAX_PAGES } from './api';
+import { fetchDetails, fetchGenres, fetchList, fetchPopular, fetchTrending, fetchUpcoming, MAX_PAGES } from './api';
 
 export const queryKeys = {
   trending: ['trending'] as const,
+  upcoming: ['upcoming'] as const,
   popular: (type: MediaType) => ['popular', type] as const,
   list: (type: MediaType, query: string, filters: MediaFilters) => ['list', type, query, filters] as const,
   details: (type: MediaType, id: number) => ['details', type, id] as const,
@@ -18,6 +19,15 @@ export function useTrending() {
     queryKey: queryKeys.trending,
     queryFn: ({ signal }) => fetchTrending({ signal }),
     select: (items) => items.slice(0, 10),
+  });
+}
+
+/** Filmes que estreiam nos próximos 12 meses. */
+export function useUpcoming() {
+  return useQuery({
+    queryKey: queryKeys.upcoming,
+    queryFn: ({ signal }) => fetchUpcoming({ signal }),
+    select: (page) => page.results.filter((item) => item.poster_path),
   });
 }
 

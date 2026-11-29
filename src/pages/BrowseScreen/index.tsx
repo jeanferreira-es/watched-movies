@@ -9,6 +9,7 @@ import ScreenHeader from '../../components/ScreenHeader';
 import SearchBar from '../../components/SearchBar';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
 import { useMediaInfinite, usePullToRefresh } from '../../services/queries';
+import type { BrowsePreset } from '../../navigation/types';
 import { spacing, useAppTheme } from '../../theme';
 import type { MediaType } from '../../types/tmdb';
 import { countActiveFilters, DEFAULT_FILTERS, type MediaFilters, SORT_OPTIONS } from '../../utils/filters';
@@ -17,16 +18,27 @@ interface Props {
   type: MediaType;
   title: string;
   placeholder: string;
+  preset?: BrowsePreset;
 }
 
 /** Tela de navegação/busca compartilhada por Filmes ('movie') e Séries ('tv'). */
-export default function BrowseScreen({ type, title, placeholder }: Props) {
+export default function BrowseScreen({ type, title, placeholder, preset }: Props) {
   const theme = useAppTheme();
   const tabBarHeight = useBottomTabBarHeight();
 
   const [text, setText] = useState('');
   const [filters, setFilters] = useState<MediaFilters>(DEFAULT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Veio de um atalho (ex.: "Estreias em breve" na Início): aplica o período uma vez por navegação.
+  const [appliedPreset, setAppliedPreset] = useState<number | undefined>();
+  if (preset?.at !== appliedPreset) {
+    setAppliedPreset(preset?.at);
+    if (preset?.preset) {
+      setText('');
+      setFilters({ ...DEFAULT_FILTERS, period: preset.preset });
+    }
+  }
 
   const query = useDebouncedValue(text.trim(), 400);
   const list = useMediaInfinite(type, query, filters);

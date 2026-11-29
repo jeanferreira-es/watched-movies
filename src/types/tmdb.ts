@@ -85,4 +85,8 @@ export interface MediaDetails extends MediaSummary {
   'watch/providers'?: { results: Record<string, WatchProvidersRegion> };
   recommendations?: Paginated<MediaSummary>;
   similar?: Paginated<MediaSummary>;
+  /** Datas de estreia por país (só filmes). type: 1 premiere, 2 limitado, 3 cinema, 4 digital, 5 físico, 6 TV. */
+  release_dates?: { results: { iso_3166_1: string; release_dates: { release_date: string; type: number }[] }[] };
+  /** Próximo episódio agendado (só séries). */
+  next_episode_to_air?: { air_date: string; season_number: number; episode_number: number; name?: string } | null;
 }

@@ -13,7 +13,7 @@ import SectionHeader from '../../components/SectionHeader';
 import Skeleton from '../../components/Skeleton';
 import { LISTS } from '../../constants/lists';
 import type { TabScreenProps } from '../../navigation/types';
-import { usePopular, usePullToRefresh, useTrending } from '../../services/queries';
+import { usePopular, usePullToRefresh, useTrending, useUpcoming } from '../../services/queries';
 import { useAppSelector } from '../../store/hooks';
 import { entriesForList, entryToSummary, selectEntries } from '../../store/librarySlice';
 import { radius, spacing, useAppTheme } from '../../theme';
@@ -76,12 +76,13 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
   const trending = useTrending();
   const movies = usePopular('movie');
   const series = usePopular('tv');
+  const upcoming = useUpcoming();
 
   const entries = useAppSelector(selectEntries);
   const continueWatching = useMemo(() => entriesForList(entries, 'watching').map(entryToSummary), [entries]);
 
   const { refreshing, onRefresh } = usePullToRefresh(() =>
-    Promise.all([trending.refetch(), movies.refetch(), series.refetch()]),
+    Promise.all([trending.refetch(), movies.refetch(), series.refetch(), upcoming.refetch()]),
   );
 
   const allFailed = trending.isError && movies.isError && series.isError;
@@ -143,6 +144,13 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
 
           <SectionHeader title="Minhas listas" style={styles.section} />
           <MyLists onOpen={(list) => navigation.navigate('List', { list })} />
+
+          <SectionHeader
+            title="Estreias em breve"
+            onAction={() => navigation.navigate('Movies', { preset: 'upcoming', at: Date.now() })}
+            style={styles.section}
+          />
+          <PosterRow items={upcoming.data} type="movie" loading={upcoming.isPending} caption="date" />
 
           <SectionHeader title="Filmes populares" onAction={() => navigation.navigate('Movies')} style={styles.section} />
           <PosterRow items={movies.data} type="movie" loading={movies.isPending} />

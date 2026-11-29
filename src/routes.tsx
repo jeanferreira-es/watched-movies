@@ -2,14 +2,16 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { LIST_BY_KEY } from './constants/lists';
+import NotificationRouter, { navigationRef } from './navigation/NotificationRouter';
 import type { RootStackParamList } from './navigation/types';
 import DetailsScreen from './pages/DetailsScreen';
 import ListScreen from './pages/ListScreen';
 import SettingsScreen from './pages/SettingsScreen';
 import TabScreen from './pages/TabScreen';
+import { notificationsSupported } from './services/notifications';
 import { useAppSelector } from './store/hooks';
 import { useAppTheme } from './theme';
 
@@ -17,7 +19,10 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function Routes() {
   const theme = useAppTheme();
-  const hydrated = useAppSelector((state) => state.theme.hydrated && state.library.hydrated);
+  const hydrated = useAppSelector(
+    (state) => state.theme.hydrated && state.library.hydrated && state.reminders.hydrated,
+  );
+  const [navigationReady, setNavigationReady] = useState(false);
 
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(theme.background).catch(() => {});
@@ -43,8 +48,9 @@ export default function Routes() {
   if (!hydrated) return null;
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer ref={navigationRef} theme={navigationTheme} onReady={() => setNavigationReady(true)}>
       <StatusBar style={theme.dark ? 'light' : 'dark'} />
+      {notificationsSupported && navigationReady && <NotificationRouter />}
       <Stack.Navigator
         screenOptions={{
           headerShadowVisible: false,

@@ -10,6 +10,8 @@ App para descobrir filmes e séries e organizar o que você está vendo, com dad
 - **Início**: em alta hoje, continuar assistindo, listas e populares
 - **Filmes e Séries**: busca por nome e filtros (ordenação, gêneros, época, nota mínima) via `/discover`
 - **Detalhes**: trailer, onde assistir no Brasil (JustWatch), ficha técnica, elenco e recomendações
+- **Lembretes**: notificação local na estreia do filme (data do Brasil), no próximo episódio da série ou num horário escolhido
+- **Estreias em breve** na Início e filtros “Em breve” / “Próximo ano”
 - Tema claro/escuro/sistema
 
 ## Rodando

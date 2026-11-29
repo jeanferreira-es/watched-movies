@@ -5,6 +5,7 @@ import appConfig from '../../../app.json';
 import type { IconName } from '../../components/icons';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { clearLibrary, selectEntries } from '../../store/librarySlice';
+import { selectReminders } from '../../store/remindersSlice';
 import { setThemeMode, type ThemeMode } from '../../store/themeSlice';
 import { radius, spacing, useAppTheme } from '../../theme';
 
@@ -73,6 +74,7 @@ export default function SettingsScreen() {
   const dispatch = useAppDispatch();
   const mode = useAppSelector((state) => state.theme.mode);
   const total = Object.keys(useAppSelector(selectEntries)).length;
+  const reminders = Object.keys(useAppSelector(selectReminders)).length;
 
   return (
     <ScrollView
@@ -106,6 +108,7 @@ export default function SettingsScreen() {
 
       <Group title="MINHAS LISTAS" footer="Suas listas ficam salvas só neste aparelho.">
         <Row icon="playlist-check" label="Títulos salvos" value={String(total)} />
+        <Row icon="bell-outline" label="Lembretes agendados" value={String(reminders)} />
         <Row
           icon="trash-can-outline"
           label="Apagar minhas listas"

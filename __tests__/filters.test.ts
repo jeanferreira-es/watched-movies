@@ -1,6 +1,14 @@
-import { buildDiscoverParams, countActiveFilters, DEFAULT_FILTERS, periodRange } from '../src/utils/filters';
+import {
+  buildDiscoverParams,
+  countActiveFilters,
+  DEFAULT_FILTERS,
+  periodRange,
+  toLocalISODate,
+  upcomingParams,
+} from '../src/utils/filters';
 
-const NOW = new Date('2026-11-28T12:00:00Z');
+// 28/11/2026 ao meio-dia no fuso local
+const NOW = new Date(2026, 10, 28, 12, 0);
 
 describe('utils/filters', () => {
   it('sem filtros ordena por popularidade', () => {
@@ -51,5 +59,32 @@ describe('utils/filters', () => {
   it('conta filtros ativos', () => {
     expect(countActiveFilters({ sortBy: 'rating', genres: [1, 2], period: '1990s', minRating: 8 })).toBe(4);
     expect(countActiveFilters({ ...DEFAULT_FILTERS, genres: [12] })).toBe(1);
+  });
+
+  it('"próximo ano" e "em breve" olham para o futuro', () => {
+    expect(periodRange('nextYear', NOW)).toEqual({ gte: '2027-01-01', lte: '2027-12-31' });
+    expect(periodRange('upcoming', NOW)).toEqual({ gte: '2026-11-29' });
+  });
+
+  it('"lançamentos" no futuro ordena pelo que estreia primeiro, sem cortar em hoje', () => {
+    const params = buildDiscoverParams('movie', { ...DEFAULT_FILTERS, sortBy: 'recent', period: 'nextYear' }, NOW);
+    expect(params).toEqual({
+      sort_by: 'primary_release_date.asc',
+      'primary_release_date.gte': '2027-01-01',
+      'primary_release_date.lte': '2027-12-31',
+    });
+  });
+
+  it('usa a data local, não UTC (às 23h em Manaus ainda é o mesmo dia)', () => {
+    expect(toLocalISODate(new Date(2026, 10, 28, 23, 30))).toBe('2026-11-28');
+  });
+
+  it('estreias em breve: de amanhã até 12 meses', () => {
+    expect(upcomingParams(NOW)).toEqual({
+      sort_by: 'popularity.desc',
+      'primary_release_date.gte': '2026-11-29',
+      'primary_release_date.lte': '2027-11-28',
+      with_release_type: '2|3|4',
+    });
   });
 });
