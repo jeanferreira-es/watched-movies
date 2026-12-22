@@ -1,6 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import LibraryActions from '../src/components/LibraryActions';
+import { Text, View } from 'react-native';
 import RatingBadge from '../src/components/RatingBadge';
+import ReorderableList from '../src/components/ReorderableList';
 import type { MediaSummary } from '../src/types/tmdb';
 import { renderWithStore } from '../testing/renderWithStore';
 
@@ -31,5 +33,31 @@ describe('LibraryActions', () => {
     await fireEvent.press(screen.getByLabelText('Favorito'));
     expect(store.getState().library.entries['movie:438631']?.favorite).toBe(true);
     expect(screen.getByLabelText('Favorito').props.accessibilityState).toMatchObject({ selected: true });
+  });
+});
+
+describe('ReorderableList', () => {
+  it('mostra uma alça por linha e reordena pelos gestos de acessibilidade', async () => {
+    const onReorder = jest.fn();
+    await renderWithStore(
+      <ReorderableList
+        data={['Duna', 'Barbie', 'Wicked']}
+        keyExtractor={(title) => title}
+        labelFor={(title) => title}
+        onReorder={onReorder}
+        renderItem={({ item, handle }) => (
+          <View>
+            <Text>{item}</Text>
+            {handle}
+          </View>
+        )}
+      />,
+    );
+
+    expect(screen.getByText('Barbie')).toBeTruthy();
+    await fireEvent(screen.getByLabelText('Mover Barbie'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(onReorder).toHaveBeenLastCalledWith(['Barbie', 'Duna', 'Wicked']);
+    await fireEvent(screen.getByLabelText('Mover Barbie'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(onReorder).toHaveBeenLastCalledWith(['Duna', 'Wicked', 'Barbie']);
   });
 });

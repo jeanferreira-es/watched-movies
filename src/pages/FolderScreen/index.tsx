@@ -1,67 +1,28 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StackActions } from '@react-navigation/native';
-import { FlashList } from '@shopify/flash-list';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EmptyState from '../../components/EmptyState';
+import EntryRow from '../../components/EntryRow';
 import FolderNameSheet from '../../components/FolderNameSheet';
-import IconButton from '../../components/IconButton';
-import Poster from '../../components/Poster';
-import { LIST_BY_KEY } from '../../constants/lists';
+import ReorderableList from '../../components/ReorderableList';
 import type { RootStackScreenProps } from '../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import {
   deleteFolder,
   entriesInFolder,
+  entryKey,
   entryToSummary,
+  folderOrderKey,
   type LibraryEntry,
   renameFolder,
+  reorderList,
   selectEntries,
   toggleInFolder,
 } from '../../store/librarySlice';
 import { radius, spacing, useAppTheme } from '../../theme';
 import { confirmAction } from '../../utils/confirm';
-
-function FolderRow({ entry, onOpen, onRemove }: { entry: LibraryEntry; onOpen: () => void; onRemove: () => void }) {
-  const theme = useAppTheme();
-  const status = entry.status ? LIST_BY_KEY[entry.status] : null;
-  const year = entry.date.slice(0, 4);
-
-  return (
-    <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-      <Pressable
-        onPress={onOpen}
-        style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.7 }]}
-        accessibilityRole="button"
-        accessibilityLabel={`${entry.title}${status ? `, ${status.action}` : ''}`}
-      >
-        <Poster path={entry.poster_path} size="w185" radius={radius.sm} style={styles.poster} />
-        <View style={styles.rowText}>
-          <Text style={[styles.rowTitle, { color: theme.text }]} numberOfLines={2}>
-            {entry.title}
-          </Text>
-          <Text style={[styles.rowMeta, { color: theme.textMuted }]}>
-            {[entry.type === 'tv' ? 'Série' : 'Filme', year].filter(Boolean).join(' · ')}
-          </Text>
-          {status && (
-            <View style={[styles.status, { backgroundColor: theme.surfaceAlt }]}>
-              <MaterialCommunityIcons name={status.activeIcon} size={14} color={theme[status.color]} />
-              <Text style={[styles.statusText, { color: theme.text }]}>{status.action}</Text>
-            </View>
-          )}
-        </View>
-      </Pressable>
-      <IconButton
-        name="folder-remove-outline"
-        onPress={onRemove}
-        background="transparent"
-        color={theme.textMuted}
-        accessibilityLabel={`Tirar ${entry.title} da pasta`}
-      />
-    </View>
-  );
-}
 
 /** Títulos de uma pasta. Só saem daqui quando o usuário remove. */
 export default function FolderScreen({ route, navigation }: RootStackScreenProps<'Folder'>) {
@@ -71,7 +32,8 @@ export default function FolderScreen({ route, navigation }: RootStackScreenProps
   const dispatch = useAppDispatch();
   const folder = useAppSelector((state) => state.library.folders[folderId]);
   const entries = useAppSelector(selectEntries);
-  const items = useMemo(() => entriesInFolder(entries, folderId), [entries, folderId]);
+  const order = useAppSelector((state) => state.library.orders[folderOrderKey(folderId)]);
+  const items = useMemo(() => entriesInFolder(entries, folderId, order), [entries, folderId, order]);
   const [renaming, setRenaming] = useState(false);
 
   useEffect(() => {
@@ -104,34 +66,37 @@ export default function FolderScreen({ route, navigation }: RootStackScreenProps
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <FlashList
+      <ReorderableList
         data={items}
-        keyExtractor={(entry) => `${entry.type}-${entry.id}`}
-        renderItem={({ item }) => (
+        keyExtractor={(entry) => entryKey(entry.type, entry.id)}
+        labelFor={(entry) => entry.title}
+        onReorder={(keys) => dispatch(reorderList({ list: folderOrderKey(folderId), keys }))}
+        renderItem={({ item, handle }) => (
           <View style={styles.cell}>
-            <FolderRow
+            <EntryRow
               entry={item}
+              handle={items.length > 1 ? handle : undefined}
               onOpen={() => navigation.dispatch(StackActions.push('Details', { id: item.id, type: item.type, item: entryToSummary(item) }))}
               onRemove={() => remove(item)}
             />
           </View>
         )}
-        ListHeaderComponent={
+        header={
           items.length ? (
             <Text style={[styles.hint, { color: theme.textMuted }]}>
               {items.length === 1 ? '1 título' : `${items.length} títulos`} · ficam aqui até você tirar, mesmo depois de
-              assistir.
+              assistir.{items.length > 1 ? ' Arraste pela alça ≡ para reorganizar.' : ''}
             </Text>
           ) : null
         }
-        ListEmptyComponent={
+        empty={
           <EmptyState
             icon="folder-outline"
             title="Pasta vazia"
             message="Abra um filme ou série e toque no nome desta pasta para guardá-lo aqui."
           />
         }
-        ListFooterComponent={
+        footer={
           <View style={styles.actions}>
             <Pressable
               onPress={() => setRenaming(true)}
@@ -180,51 +145,6 @@ const styles = StyleSheet.create({
   },
   cell: {
     paddingBottom: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingRight: spacing.xs,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-  },
-  rowMain: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.sm,
-  },
-  poster: {
-    width: 56,
-    height: 84,
-  },
-  rowText: {
-    flex: 1,
-    gap: 3,
-  },
-  rowTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  rowMeta: {
-    fontSize: 13,
-  },
-  status: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    marginTop: 2,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   actions: {
     flexDirection: 'row',

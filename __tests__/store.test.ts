@@ -95,6 +95,6 @@ describe('persistência', () => {
     await AsyncStorage.setItem(STORAGE_KEYS.library, '{quebrado');
     const store = makeStore();
     await loadPersistedState(store);
-    expect(store.getState().library).toEqual({ entries: {}, folders: {}, hydrated: true });
+    expect(store.getState().library).toEqual({ entries: {}, folders: {}, orders: {}, hydrated: true });
   });
 });

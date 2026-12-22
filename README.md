@@ -8,6 +8,7 @@ App para descobrir filmes e séries e organizar o que você está vendo, com dad
 
 - **Minhas listas**: Quero assistir, Assistindo (não finalizados), Assistidos e Favoritos, salvas no aparelho
 - **Pastas**: agrupe títulos como quiser (“Ver com amigos”, “Assistir com a família”…); um título só sai da pasta quando você o remove
+- **Ordem manual**: arraste os títulos pela alça ≡ dentro das pastas, ou toque em “Organizar” nas listas (Quero assistir, Favoritos…)
 - **Início**: em alta hoje, continuar assistindo, listas e populares
 - **Filmes e Séries**: busca por nome e filtros (ordenação, gêneros, época, nota mínima) via `/discover`
 - **Detalhes**: trailer, onde assistir no Brasil (JustWatch), ficha técnica, elenco e recomendações

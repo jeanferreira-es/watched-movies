@@ -21,6 +21,7 @@ import {
   createFolder,
   entriesForList,
   entriesInFolder,
+  selectOrders,
   entryToSummary,
   selectEntries,
   selectFolderMap,
@@ -84,6 +85,7 @@ function Folders({ onOpen }: { onOpen: (folderId: string) => void }) {
   const theme = useAppTheme();
   const dispatch = useAppDispatch();
   const entries = useAppSelector(selectEntries);
+  const orders = useAppSelector(selectOrders);
   const folders = sortedFolders(useAppSelector(selectFolderMap));
   const [creating, setCreating] = useState(false);
 
@@ -98,7 +100,7 @@ function Folders({ onOpen }: { onOpen: (folderId: string) => void }) {
           {row.map((folderId) => {
             const folder = folderId ? folders.find((item) => item.id === folderId) : undefined;
             return folder ? (
-              <FolderTile key={folder.id} folder={folder} entries={entriesInFolder(entries, folder.id)} onPress={() => onOpen(folder.id)} />
+              <FolderTile key={folder.id} folder={folder} entries={entriesInFolder(entries, folder.id, orders[`folder:${folder.id}`])} onPress={() => onOpen(folder.id)} />
             ) : (
               <PressableScale
                 key="new"
@@ -146,6 +148,7 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
   const documentaries = useCategory('movie', 'documentary');
 
   const entries = useAppSelector(selectEntries);
+  const orders = useAppSelector(selectOrders);
   const shows = useAppSelector(selectShows);
 
   // Séries com episódios marcados (mais recentes primeiro) + o resto da lista "Assistindo".
@@ -164,11 +167,11 @@ export default function HomeScreen({ navigation }: TabScreenProps<'Home'>) {
           backdrop_path: show.backdrop_path,
         };
       });
-    const rest = entriesForList(entries, 'watching')
+    const rest = entriesForList(entries, 'watching', orders.watching)
       .filter((entry) => !labels.has(`${entry.type}-${entry.id}`))
       .map(entryToSummary);
     return { continueWatching: [...tracked, ...rest], nextLabels: labels };
-  }, [shows, entries]);
+  }, [shows, entries, orders]);
 
   const { refreshing, onRefresh } = usePullToRefresh(() =>
     Promise.all([
